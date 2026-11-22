@@ -15,7 +15,7 @@ $Script:BootstrapDependencies = @(
     @{
         Id = 'ffmpeg'
         Script = 'ffmpeg.ps1'
-        DisplayName = 'FFmpeg LGPL (BtbN win64-lgpl)'
+        DisplayName = 'FFmpeg LGPL (local trimmed)'
         EnsureFunction = 'Ensure-FfmpegDependency'
     }
 )

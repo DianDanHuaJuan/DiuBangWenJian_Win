@@ -1,12 +1,12 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Bootstrap Windows build dependencies (media_kit native libs + FFmpeg LGPL).
+  Bootstrap Windows build dependencies (media_kit native libs + local FFmpeg check).
 
 .DESCRIPTION
-  Unified entry for all gitignored / external Windows build dependencies.
-  Downloads with limited retries, deletes corrupt partial files, and reports
-  which dependency failed when retries are exhausted.
+  Unified entry for Windows build dependencies.
+  media_kit archives may be downloaded; ffmpeg is never downloaded — only
+  assets\ffmpeg.exe (repo-trimmed LGPL build) is verified locally.
 
   Network: tool/bootstrap/bootstrap.properties
     localProxyEnabled / localProxyHost / localProxyPort — Clash HTTP/mixed proxy
@@ -19,7 +19,7 @@
   Process only selected dependencies: media_kit, ffmpeg.
 
 .PARAMETER Force
-  Force re-download even when cached files pass verification.
+  Force re-download for downloadable deps (media_kit). Does not replace local ffmpeg.
 
 .EXAMPLE
   .\tool\bootstrap_windows.ps1

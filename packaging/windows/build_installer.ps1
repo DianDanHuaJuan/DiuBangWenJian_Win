@@ -91,15 +91,22 @@ $versionFull = Get-PubspecVersion
 $version = $versionFull.Split('+')[0]
 
 $ffmpegSource = Join-Path $repoRoot 'assets\ffmpeg.exe'
-$bootstrap = Join-Path $repoRoot 'tool\bootstrap_windows.ps1'
-if (Test-Path -LiteralPath $bootstrap) {
-    Write-Host 'Bootstrapping Windows build dependencies ...'
-    & $bootstrap -RepoRoot $repoRoot
+if (-not (Test-Path -LiteralPath $ffmpegSource)) {
+    throw '缺少 assets\ffmpeg.exe。请先用 tool/build_ffmpeg_lgpl_wsl.sh 准备本仓裁剪版后再构建（不会联网下载 FFmpeg）。'
+}
+
+# media_kit 等原生依赖仍可引导；ffmpeg 强制只用本地 assets\ffmpeg.exe，不下载。
+$bootstrapCandidates = @(
+    (Join-Path $repoRoot 'tool\bootstrap_windows.ps1'),
+    (Join-Path $repoRoot 'tool_winbootstrap\bootstrap_windows.ps1')
+)
+$bootstrap = $bootstrapCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if ($bootstrap) {
+    Write-Host 'Bootstrapping Windows build dependencies (media_kit only; ffmpeg stays local) ...'
+    & $bootstrap -RepoRoot $repoRoot -Only media_kit
     if ($LASTEXITCODE -ne 0) {
-        throw 'Windows 构建依赖引导失败。请运行 .\tool\bootstrap_windows.ps1 后重试。'
+        throw "Windows 构建依赖引导失败。请运行 $bootstrap -Only media_kit 后重试。"
     }
-} elseif (-not (Test-Path -LiteralPath $ffmpegSource)) {
-    throw '缺少 assets\ffmpeg.exe。请先准备 FFmpeg 后再构建。'
 }
 
 if (-not $SkipFlutterBuild) {

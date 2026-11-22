@@ -1,10 +1,10 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Compatibility wrapper — use .\tool\bootstrap_windows.ps1 instead.
+  Compatibility wrapper — verifies local assets\ffmpeg.exe only (no download).
 
 .DESCRIPTION
-  Forwards to the unified Windows bootstrap script for FFmpeg only.
+  Forwards to the unified Windows bootstrap script for the local FFmpeg check.
 #>
 [CmdletBinding()]
 param(
