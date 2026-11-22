@@ -226,7 +226,8 @@ class _DeviceIdentityPageState extends State<DeviceIdentityPage> {
   Widget build(BuildContext context) {
     final identity = _identity;
     final selectedEmoji = identity?.emoji.trim() ?? '';
-    final face = selectedEmoji.isEmpty ? '🙂' : selectedEmoji;
+    final face =
+        selectedEmoji.isEmpty ? DeviceEmojiPresets.fallback : selectedEmoji;
     final visibleEmojis = _presets.take(_emojiVisibleCount).toList();
     final emojiStillLoading =
         !_emojiSectionReady || _emojiVisibleCount < _presets.length;

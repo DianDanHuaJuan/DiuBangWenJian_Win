@@ -39,6 +39,10 @@ class StorageVolumes {
         _sharedCached = List<StorageVolumeInfo>.unmodifiable(list);
         _sharedCachedAt = DateTime.now();
         return _sharedCached!;
+      } catch (_) {
+        // 枚举失败时沿用缓存，避免把瞬时失败当成「没有盘」。
+        if (_sharedCached != null) return _sharedCached!;
+        rethrow;
       } finally {
         _sharedInflight = null;
       }

@@ -7,6 +7,7 @@ import '../../../../app/di/service_locator.dart';
 import '../../../../app/ui/app_dialog.dart';
 import '../../../../core/common/app_exception.dart';
 import '../../../../core/desktop/desktop_runtime_controller.dart';
+import '../../../../core/identity/device_emoji_presets.dart';
 import '../../../../core/identity/device_identity_service.dart';
 import '../../../../core/platform/app_platform.dart';
 import '../../../../core/storage/app_paths.dart';
@@ -39,6 +40,27 @@ class _SettingsPageState extends State<SettingsPage> {
       serviceLocator.deviceIdentityService.identity;
   _SettingsSection _section = _SettingsSection.identity;
 
+  @override
+  void initState() {
+    super.initState();
+    serviceLocator.deviceIdentityService.displayRevision
+        .addListener(_onIdentityDisplayChanged);
+  }
+
+  @override
+  void dispose() {
+    serviceLocator.deviceIdentityService.displayRevision
+        .removeListener(_onIdentityDisplayChanged);
+    super.dispose();
+  }
+
+  void _onIdentityDisplayChanged() {
+    if (!mounted) return;
+    setState(() {
+      _identity = serviceLocator.deviceIdentityService.identity;
+    });
+  }
+
   void _select(_SettingsSection section) {
     setState(() {
       _section = section;
@@ -66,7 +88,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     future: _identity,
                     builder: (context, snapshot) {
                       final emoji = snapshot.data?.emoji.trim() ?? '';
-                      final face = emoji.isEmpty ? '🙂' : emoji;
+                      final face = emoji.isEmpty
+                          ? DeviceEmojiPresets.fallback
+                          : emoji;
                       return SettingsGroup(
                         children: [
                           SettingsEntryTile(

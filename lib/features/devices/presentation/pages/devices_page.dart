@@ -8,6 +8,7 @@ import '../../../../app/di/service_locator.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../app/ui/app_dialog.dart';
 import '../../../../core/discovery/peer_registry.dart';
+import '../../../../core/identity/device_emoji_presets.dart';
 import '../../../../core/identity/device_identity_service.dart';
 import '../../../../core/identity/peer.dart';
 import '../../../../core/network/peer_address.dart';
@@ -45,6 +46,8 @@ class _DevicesPageState extends State<DevicesPage> {
     super.initState();
     serviceLocator.devicesVisible.addListener(_onVisibility);
     serviceLocator.devicesChatPeerRequest.addListener(_onChatPeerRequest);
+    serviceLocator.deviceIdentityService.displayRevision
+        .addListener(_onIdentityDisplayChanged);
     _onVisibility();
     _consumeChatPeerRequest();
   }
@@ -53,8 +56,17 @@ class _DevicesPageState extends State<DevicesPage> {
   void dispose() {
     serviceLocator.devicesVisible.removeListener(_onVisibility);
     serviceLocator.devicesChatPeerRequest.removeListener(_onChatPeerRequest);
+    serviceLocator.deviceIdentityService.displayRevision
+        .removeListener(_onIdentityDisplayChanged);
     _stopListening();
     super.dispose();
+  }
+
+  void _onIdentityDisplayChanged() {
+    if (!mounted) return;
+    setState(() {
+      _identity = serviceLocator.deviceIdentityService.identity;
+    });
   }
 
   void _onChatPeerRequest() => _consumeChatPeerRequest();
@@ -549,7 +561,9 @@ class _DeviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final face = emoji.trim().isEmpty ? '🙂' : emoji.trim();
+    final face = emoji.trim().isEmpty
+        ? DeviceEmojiPresets.fallback
+        : emoji.trim();
     return Material(
       color: Colors.transparent,
       child: InkWell(

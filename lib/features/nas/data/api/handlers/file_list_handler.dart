@@ -269,14 +269,14 @@ class FileListHandler {
     final mounted = await externalBrowser.isVolumeMounted(volPath);
     if (!mounted) {
       AppLogger.log(
-        'extvol not mounted',
+        'extvol volume unavailable',
         scope: 'extvol_diag',
         details: {'volPath': volPath, 'rootId': rootId},
       );
       if (AppLogger.verboseExtvol) {
-        await StorageAccessDiagnostics.logSnapshot('extvol_not_mounted');
+        await StorageAccessDiagnostics.logSnapshot('extvol_volume_unavailable');
       }
-      return Response.notFound('external volume not mounted');
+      return Response.notFound('volume unavailable');
     }
     if (relPath.isNotEmpty &&
         (relPath.contains('..') || relPath.startsWith('/'))) {
@@ -287,16 +287,20 @@ class FileListHandler {
       );
       return Response.forbidden('invalid path');
     }
-    final vols = await externalBrowser.listBrowsableVolumes();
-    var label = '澶栫疆瀛樺偍';
+    var label = '存储';
     var matchedVol = false;
-    for (final v in vols) {
-      if (externalBrowser.isSameVolumePath(v.path, volPath)) {
-        matchedVol = true;
-        if (v.description.isNotEmpty) label = v.description;
-        break;
+    var knownVols = <String>[];
+    try {
+      final vols = await externalBrowser.listBrowsableVolumes();
+      knownVols = [for (final v in vols) v.path];
+      for (final v in vols) {
+        if (externalBrowser.isSameVolumePath(v.path, volPath)) {
+          matchedVol = true;
+          if (v.description.isNotEmpty) label = v.description;
+          break;
+        }
       }
-    }
+    } catch (_) {}
     AppLogger.logVerbose(
       'extvol before listDirectory',
       scope: 'extvol_diag',
@@ -304,14 +308,14 @@ class FileListHandler {
         'volPath': volPath,
         'matchedVol': matchedVol,
         'label': label,
-        'knownVols': [for (final v in vols) v.path],
+        'knownVols': knownVols,
         'shareScopeCustom': shareScope?.isCustom == true,
       },
     );
     try {
       var entries = await externalBrowser.listDirectory(
         volumePath: volPath,
-        volumeLabel: label.isEmpty ? '澶栫疆瀛樺偍' : label,
+        volumeLabel: label.isEmpty ? '存储' : label,
         relativePath: relPath,
       );
       if (shareScope?.isCustom == true) {

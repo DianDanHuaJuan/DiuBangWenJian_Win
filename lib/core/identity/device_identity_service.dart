@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
 
 import '../common/key_value_store.dart';
 import 'device_emoji_presets.dart';
@@ -56,6 +57,13 @@ class DeviceIdentityService {
 
   /// 同步缓存视图（发现服务 announce 快照用；未就绪为 null）。
   DeviceIdentity? get cachedIdentity => _cached;
+
+  /// 本机显示名 / 头像变更通知（设置栏、设备页本机卡监听）。
+  final ValueNotifier<int> displayRevision = ValueNotifier<int>(0);
+
+  void _bumpDisplay() {
+    displayRevision.value++;
+  }
 
   /// 当前身份。指纹未就绪时不写入永久缓存，下次调用会重试。
   Future<DeviceIdentity> get identity async {
@@ -113,13 +121,13 @@ class DeviceIdentityService {
           : (computer.isNotEmpty ? computer : Platform.operatingSystemVersion);
       _cachedDefaultName = hostname.isNotEmpty
           ? hostname
-          : (computer.isNotEmpty ? computer : '铥棒文件');
+          : (computer.isNotEmpty ? computer : '铥棒文件Beta');
     } catch (_) {
       final hostname = Platform.localHostname.trim();
       _cachedBrand ??= 'Windows';
       _cachedModel ??= Platform.operatingSystemVersion;
       _cachedDefaultName ??=
-          hostname.isNotEmpty ? hostname : '铥棒文件';
+          hostname.isNotEmpty ? hostname : '铥棒文件Beta';
     }
   }
 
@@ -178,7 +186,11 @@ class DeviceIdentityService {
 
   void _patchCache({String? deviceName, String? emoji}) {
     final old = _cached;
-    if (old == null) return;
+    if (old == null) {
+      // 缓存尚未建立时仍通知 UI，避免首次改头像左侧栏不刷新。
+      _bumpDisplay();
+      return;
+    }
     _cached = DeviceIdentity(
       fingerprint: old.fingerprint,
       deviceName: deviceName ?? old.deviceName,
@@ -186,6 +198,7 @@ class DeviceIdentityService {
       brand: old.brand,
       emoji: emoji ?? old.emoji,
     );
+    _bumpDisplay();
   }
 
   /// 服务端 SecurityContext 直通（宿主 bindSecure 用）。

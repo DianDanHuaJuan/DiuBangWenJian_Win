@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/identity/device_emoji_presets.dart';
 import '../../domain/entities/chat_message.dart';
 
 /// 气泡外侧：头像 + 名称 + 时间（对齐原项目互传会话行布局）。
@@ -101,7 +102,9 @@ class _ChatAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final face = emoji.trim().isEmpty ? '🙂' : emoji.trim();
+    final face = emoji.trim().isEmpty
+        ? DeviceEmojiPresets.fallback
+        : emoji.trim();
     return Container(
       width: 40,
       height: 40,

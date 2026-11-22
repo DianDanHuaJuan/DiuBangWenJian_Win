@@ -349,7 +349,15 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
     await refresh();
   }
 
-  Future<void> refresh() async {
+  Future<void>? _refreshInflight;
+
+  Future<void> refresh() {
+    return _refreshInflight ??= _refreshBody().whenComplete(() {
+      _refreshInflight = null;
+    });
+  }
+
+  Future<void> _refreshBody() async {
     emit(
       state.copyWith(
         loading: true,
@@ -383,6 +391,12 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
     }
   }
 
+  Future<List<StorageVolumeInfo>> _loadBrowsableVolumesOnce() async {
+    return isSelf
+        ? await _externalBrowser.listBrowsableVolumes()
+        : await _listRemoteBrowsableVolumes();
+  }
+
   Future<void> _probeBrowsableVolumes({required bool allowFallback}) async {
     AppLogger.logVerbose(
       'probeBrowsableVolumes start',
@@ -394,9 +408,11 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
         'treeAnchor': state.treeAnchor.name,
       },
     );
-    final vols = isSelf
-        ? await _externalBrowser.listBrowsableVolumes()
-        : await _listRemoteBrowsableVolumes();
+    var vols = await _loadBrowsableVolumesOnce();
+    if (vols.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      vols = await _loadBrowsableVolumesOnce();
+    }
     AppLogger.logVerbose(
       'probeBrowsableVolumes done',
       scope: 'extvol_diag',
@@ -422,6 +438,22 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
         selected.isNotEmpty &&
         state.treeAnchor == DirectoryTreeAnchor.volume &&
         !vols.any((v) => _externalBrowser.isSameVolumePath(v.path, selected))) {
+      if (isSelf && await _externalBrowser.isVolumeMounted(selected)) {
+        AppLogger.log(
+          'probeBrowsableVolumes selected missing but still reachable',
+          scope: 'extvol_diag',
+          details: {'selected': selected},
+        );
+        return;
+      }
+      if (vols.isEmpty) {
+        AppLogger.log(
+          'probeBrowsableVolumes empty after retry — keep volume anchor',
+          scope: 'extvol_diag',
+          details: {'selected': selected},
+        );
+        return;
+      }
       AppLogger.log(
         'probeBrowsableVolumes selected missing → shareRoot',
         scope: 'extvol_diag',

@@ -292,13 +292,28 @@ class ExternalVolumeBrowser {
     return '$stem (${DateTime.now().millisecondsSinceEpoch})$ext';
   }
 
-  /// 卷是否仍挂载（拔盘检测）。
+  /// 卷是否仍可访问（拔盘检测）。
+  ///
+  /// **主判定**：卷根 `Directory.exists`（不依赖盘符枚举结果，避免瞬时枚举失败误判）。
   Future<bool> isVolumeMounted(String volumePath) async {
-    final list = await listBrowsableVolumes();
-    return list.any((v) => isSameVolumePath(v.path, volumePath));
+    final root = normalizePath(volumePath);
+    if (root.isEmpty) return false;
+    final native = AppPaths.native(root);
+    try {
+      if (await Directory(native).exists()) return true;
+    } catch (e, st) {
+      AppLogger.log(
+        'isVolumeMounted exists failed',
+        scope: 'extvol',
+        error: e,
+        stackTrace: st,
+        details: {'root': root, 'native': native},
+      );
+    }
+    return false;
   }
 
-  /// 解析外置卷上的文件；路径必须落在已挂载的非主卷内。
+  /// 解析已挂载卷上的文件；相对路径须落在该卷内。
   Future<File?> resolveFile({
     required String volumePath,
     required String relativePath,

@@ -1,5 +1,6 @@
-; 铥棒文件 Windows 安装包脚本（Inno Setup 6）
+; 铥棒文件Beta Windows 安装包脚本（Inno Setup 6）
 ; 编译前请先执行 flutter build windows --release，或使用 build_installer.ps1
+; 显示名：铥棒文件Beta；安装目录 / 快捷方式：DiuBangWenJian Beta
 
 #ifndef MyAppVersion
   #define MyAppVersion "0.1.0"
@@ -9,9 +10,10 @@
   #define MyAppVersionFull "0.1.0+1"
 #endif
 
-#define MyAppName "铥棒文件"
-#define MyAppDirName "DiuBangWenJian"
-#define MyAppPublisher "铥棒文件"
+#define MyAppName "铥棒文件Beta"
+#define MyAppShortcutName "DiuBangWenJian Beta"
+#define MyAppDirName "DiuBangWenJian Beta"
+#define MyAppPublisher "铥棒文件Beta"
 #define MyAppExeName "diubangwenjian.exe"
 #define MyAppId "{{B7E2D4A9-5C1F-4E8B-9A3D-6F0C8E2B1D47}"
 #define ReleaseDir "..\..\build\windows\x64\runner\Release"
@@ -23,10 +25,10 @@ AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersionFull}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppDirName}
-DefaultGroupName={#MyAppName}
+DefaultGroupName={#MyAppShortcutName}
 AllowNoIcons=yes
 OutputDir=output
-OutputBaseFilename=DiuBangWenJian-Setup-{#MyAppVersion}
+OutputBaseFilename=DiuBangWenJian-Beta-Setup-{#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -52,15 +54,15 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "vc_redist.x64.exe"
 
 [Icons]
-; 明确指定 IconFilename，避免快捷方式仍沿用旧 exe 缓存图标
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
+; 快捷方式用拼音名；IconFilename 指向绿标 ico
+Name: "{group}\{#MyAppShortcutName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"
+Name: "{autodesktop}\{#MyAppShortcutName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "启动 {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
 [Messages]
-chinesesimplified.BeveledLabel=铥棒文件（Windows 10/11 x64）
+chinesesimplified.BeveledLabel=铥棒文件Beta（Windows 10/11 x64）
 
 ; 兜底清理安装目录残留（仅限 {app}，不触及用户共享目录）
 [UninstallDelete]

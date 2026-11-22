@@ -132,7 +132,7 @@ class DesktopRuntimeController with WindowListener {
         center: true,
         backgroundColor: Colors.transparent,
         skipTaskbar: false,
-        title: '铥棒文件',
+        title: '铥棒文件Beta',
       ),
       () async {
         await _ensureTrayInitialized();
@@ -223,7 +223,7 @@ class DesktopRuntimeController with WindowListener {
     try {
       await _systemTray.initSystemTray(
         iconPath: iconPath,
-        toolTip: '铥棒文件',
+        toolTip: '铥棒文件Beta',
       );
       _trayReady = true;
       _systemTray.registerSystemTrayEventHandler((eventName) {
@@ -301,7 +301,7 @@ class DesktopRuntimeController with WindowListener {
     try {
       final exe = Platform.resolvedExecutable;
       LaunchAtStartup.instance.setup(
-        appName: '铥棒文件',
+        appName: '铥棒文件Beta',
         appPath: exe,
         args: const [launchMinimizedArgument],
       );

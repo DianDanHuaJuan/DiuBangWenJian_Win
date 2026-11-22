@@ -1,133 +1,77 @@
-# Windows 安装包构建（分发）
+# Windows 安装包 — 怎么用
 
-本仓安装包流程对齐旧版 `DiuBangNASServer_Windows/packaging/windows`，但 **FFmpeg 不下载**：使用仓库内自编译裁剪版 `assets/ffmpeg.exe`（约 12 MB，LGPL + OpenH264），由 CMake / Inno 一并打进安装目录。
+## 一条命令打完整安装包
 
-## 产物链路（ffmpeg 如何进安装包）
-
-```
-tool/build_ffmpeg_lgpl_wsl.sh   # 可选：WSL 交叉编译
-        ↓
-assets/ffmpeg.exe               # 构建机必备本地文件（无外网下载步骤）
-        ↓
-windows/CMakeLists.txt          # install(FILES ...) → Release 旁路
-        ↓
-build/windows/x64/runner/Release/ffmpeg.exe
-        ↓
-diubangwenjian.iss [Files]      # Source: Release\* → {app}\
-        ↓
-packaging/windows/output/DiuBangWenJian-Setup-<version>.exe
-```
-
-安装后用户目录内与主程序同级即有 `ffmpeg.exe`，缩略图抽帧 / HLS 转码直接调用，**不依赖系统 PATH、不联网拉取**。
-
-> 与旧仓差异：旧仓 `tool/bootstrap_windows.ps1` 从 BtbN 拉 ~110 MB 全量 LGPL zip → `assets/ffmpeg.exe`（且 gitignore 该文件）。本仓已手编裁剪版，**禁止再走下载 bootstrap**；缺文件时构建脚本直接失败并提示放置本地 exe。
-
-## 前置条件
-
-| 项 | 说明 |
-|----|------|
-| Windows 10/11 x64 | 构建机与目标机 |
-| Flutter + VS 2022 | `flutter doctor` 无 Windows 红叉；「使用 C++ 的桌面开发」 |
-| Inno Setup 6 | [jrsoftware.org/isinfo.php](https://jrsoftware.org/isinfo.php)，需 `ISCC.exe` |
-| `assets/ffmpeg.exe` | 自编译裁剪版；可用 `tool/build_ffmpeg_lgpl_wsl.sh` 在 WSL 重生 |
-| （可选）`assets/vc_runtime/x64\` | 无 VS 的打机组可预置三枚 CRT DLL |
-
-`media_kit`（libmpv / ANGLE）由 `pubspec` 的 `media_kit_libs_windows_video` 在 `flutter build` 时带入 Release，无需旧仓那套 media_kit bootstrap。
-
-## 一键打安装包
-
-在仓库根目录：
+在仓库**根目录**打开 PowerShell，执行：
 
 ```powershell
 .\packaging\windows\build_installer.ps1
 ```
 
-脚本顺序：
+脚本会自动完成：检查本地 `assets\ffmpeg.exe` → `flutter build windows --release` → 拷贝图标与 MSVC 运行库 → 用 Inno Setup 生成安装包。
 
-1. 检查 `assets\ffmpeg.exe` 存在（不下载）
-2. `flutter build windows --release`（注入版本 / git sha / 构建时间）
-3. 同步 `app_icon.ico` 到 Release
-4. `collect_vc_runtime.ps1` 部署 `vcruntime140*.dll` / `msvcp140.dll`
-5. 校验 Release（含 `diubangwenjian.exe`、`ffmpeg.exe`、`app_icon.ico`、CRT）
-6. `ISCC` 编译 `diubangwenjian.iss`
+完成后安装包在：
 
-输出：`packaging\windows\output\DiuBangWenJian-Setup-<version>.exe`  
-（`output/` 已在 `.gitignore`，勿提交安装包二进制。）
+```text
+packaging\windows\output\DiuBangWenJian-Beta-Setup-<版本号>.exe
+```
 
-### 常用参数
+版本号取自根目录 `pubspec.yaml` 的 `version`（例如 `0.1.0+1` → `DiuBangWenJian-Beta-Setup-0.1.0.exe`）。  
+应用显示名：**铥棒文件Beta**；开始菜单 / 桌面快捷方式 / 安装目录名：**DiuBangWenJian Beta**。  
+把这个 Setup 发给别人安装即可；安装目录里会带上 `ffmpeg.exe`，无需再下载。
+
+---
+
+## 首次打包前要准备什么
+
+| 需要 | 说明 |
+|------|------|
+| Flutter | `flutter doctor` 里 Windows 无红叉 |
+| Visual Studio 2022 | 勾选「使用 C++ 的桌面开发」 |
+| [Inno Setup 6](https://jrsoftware.org/isinfo.php) | 安装后需有 `ISCC.exe` |
+| `assets\ffmpeg.exe` | 本仓自编译裁剪版（已放在仓库里；**不会**联网下载） |
+
+没有 Inno Setup 时，上面那条命令会在最后一步失败；可先只出 Release 目录（见下方参数）。
+
+---
+
+## 常用参数（仍是同一条脚本）
 
 ```powershell
-# Release 已有，只重打安装包
+# Release 已经编过，只重新打 Setup.exe
 .\packaging\windows\build_installer.ps1 -SkipFlutterBuild
 
-# 只出 Release 目录，不编 Setup（未装 Inno 时）
+# 只编译 Release，不打安装包（本机还没装 Inno Setup 时）
 .\packaging\windows\build_installer.ps1 -SkipInstaller
 
-# 仅冒烟校验 Release
+# 检查当前 Release 目录是否齐全（含 ffmpeg / CRT 等）
 .\packaging\windows\verify_bundle.ps1
 ```
 
-## 手动分步（等价）
+---
 
-```powershell
-# 1. 确认自编译 ffmpeg 在位
-Test-Path .\assets\ffmpeg.exe   # 应为 True
+## 脚本会做什么（按顺序）
 
-# 2. Release
-flutter build windows --release
+1. 确认 `assets\ffmpeg.exe` 存在（缺失则直接报错，不下载）
+2. `flutter build windows --release`
+3. 把绿标 `app_icon.ico` 同步到 Release
+4. 部署 `vcruntime140.dll` 等 MSVC 运行库
+5. 校验 Release 完整性
+6. 调用 Inno Setup 编译 `diubangwenjian.iss`
 
-# 3. CRT + 图标（也可直接跑 build_installer -SkipFlutterBuild）
-.\packaging\windows\collect_vc_runtime.ps1 `
-  -ReleaseDir .\build\windows\x64\runner\Release
-Copy-Item .\windows\runner\resources\app_icon.ico `
-  .\build\windows\x64\runner\Release\app_icon.ico -Force
+`ffmpeg.exe` 随主程序进安装目录：缩略图抽帧、HLS 转码直接用安装旁的那份，不依赖系统 PATH。
 
-# 4. Inno
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
-  /DMyAppVersion=0.1.0 `
-  /DMyAppVersionFull=0.1.0+1 `
-  .\packaging\windows\diubangwenjian.iss
-```
-
-## 自编译 FFmpeg（缺文件或要升级时）
+缺 ffmpeg 或要自己重编时，可用 WSL 脚本：
 
 ```bash
-# WSL Ubuntu
-bash /mnt/d/tmp/DiuBangWenJian_Windows/tool/build_ffmpeg_lgpl_wsl.sh
+bash tool/build_ffmpeg_lgpl_wsl.sh
 ```
 
-默认写出到 `assets/ffmpeg.exe`。配置要点：静态、LGPL、`libopenh264`、无 `libx264`、仅 HLS/缩略图所需编解码器（见脚本内 `configure`）。
+默认输出到 `assets/ffmpeg.exe`。不要用网上 GPL 版覆盖。
 
-**不要**用 BtbN/Gyan 的 GPL essentials 覆盖本文件，以免许可与体积策略回退。
+---
 
-## 安装包内容（相对 `{app}`）
+## 说明
 
-| 内容 | 来源 |
-|------|------|
-| `diubangwenjian.exe` + `data\` | Flutter Release |
-| `ffmpeg.exe` | `assets/ffmpeg.exe` → CMake install |
-| `app_icon.ico` | `windows/runner/resources/` |
-| `libmpv-2.dll` / ANGLE 等 | media_kit 插件 |
-| `vcruntime140.dll` 等 | `collect_vc_runtime.ps1` |
-| 开始菜单 / 可选桌面快捷方式 | `diubangwenjian.iss` `[Icons]`（绿标） |
-
-卸载会结束 `diubangwenjian.exe` / `ffmpeg.exe`，删除 `{app}`，并清理开机自启注册表项 `铥棒文件`；**不删**用户共享数据目录。
-
-## 分发前检查清单
-
-- [ ] `verify_bundle.ps1` 通过（含 `ffmpeg.exe`）
-- [ ] 干净 Win10/11 机安装 Setup，确认安装目录旁有 `ffmpeg.exe`
-- [ ] 视频缩略图 / HLS 预览可用
-- [ ] 托盘、开机自启、卸载干净
-- [ ] 防火墙首次放行说明（若文档需要）
-
-## 图标
-
-| 用途 | 路径 |
-|------|------|
-| 源 PNG | `assets/icon/app_icon.png` |
-| 窗口 / exe / 托盘 / Setup | `windows/runner/resources/app_icon.ico` |
-
-```powershell
-dart run flutter_launcher_icons
-```
+- `packaging\windows\output\` 已 gitignore，安装包二进制不要提交。
+- 卸载会删安装目录并清开机自启，**不会**删用户共享数据目录。
