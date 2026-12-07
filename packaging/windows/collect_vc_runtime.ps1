@@ -1,10 +1,10 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
   收集 MSVC 2015-2022 x64 运行库 DLL，供应用本地部署（Win10/11 依赖系统 UCRT）。
 
 .PARAMETER ReleaseDir
-  Flutter Windows Release 目录（与 diubangwenjian.exe 同级）。
+  Flutter Windows Release 目录（与 hailimaofiles.exe 同级）。
 
 .PARAMETER RepoRoot
   仓库根目录，默认为本脚本上两级。

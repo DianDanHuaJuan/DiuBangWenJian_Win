@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/identity/device_identity_service.dart';
-import 'package:diubangwenjian/core/identity/tls_certificate_manager.dart';
-import 'package:diubangwenjian/core/identity/identity_key_store.dart';
-import 'package:diubangwenjian/core/pairing/pairing_services.dart';
-import 'package:diubangwenjian/features/devices/data/datasources/pairing_remote_data_source.dart';
-import 'package:diubangwenjian/features/devices/data/host_endpoints/pairing_endpoint.dart';
-import 'package:diubangwenjian/features/devices/presentation/cubits/pairing_flow_cubit.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/identity/device_identity_service.dart';
+import 'package:hailimaofiles/core/identity/tls_certificate_manager.dart';
+import 'package:hailimaofiles/core/identity/identity_key_store.dart';
+import 'package:hailimaofiles/core/pairing/pairing_services.dart';
+import 'package:hailimaofiles/features/devices/data/datasources/pairing_remote_data_source.dart';
+import 'package:hailimaofiles/features/devices/data/host_endpoints/pairing_endpoint.dart';
+import 'package:hailimaofiles/features/devices/presentation/cubits/pairing_flow_cubit.dart';
 
 void main() {
   late KeyValueStore kvs;

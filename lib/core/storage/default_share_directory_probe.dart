@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 
 import 'storage_constants.dart';
 
-/// 探测默认可写共享目录（Downloads/diubangfiles）。
+/// 探测默认可写共享目录（Downloads/HaiLiMaoFiles）。
 abstract class DefaultShareDirectoryProbe {
   Future<Directory?> probe();
 

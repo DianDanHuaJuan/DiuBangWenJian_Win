@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/storage/app_paths.dart';
+import 'package:hailimaofiles/core/storage/app_paths.dart';
 
 void main() {
   group('AppPaths.portable', () {

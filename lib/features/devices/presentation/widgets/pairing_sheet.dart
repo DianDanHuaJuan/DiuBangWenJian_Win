@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -228,6 +229,12 @@ class _PairingSheetBodyState extends State<PairingSheetBody> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('输入密码接入', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          const Text(
+            '局域网可填家里 IP；异地请填对方虚拟局域网 IP（Tailscale / 蒲公英等）。',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Color(0xFF8B867C)),
+          ),
           if (_hostController.text.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
@@ -241,7 +248,7 @@ class _PairingSheetBodyState extends State<PairingSheetBody> {
             autofocus: true,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(
-              labelText: '配对密码',
+              labelText: '配对密码（连接码）',
               hintText: '对方连接码中的 8 位数字',
               border: OutlineInputBorder(),
             ),
@@ -251,7 +258,7 @@ class _PairingSheetBodyState extends State<PairingSheetBody> {
             controller: _hostController,
             decoration: const InputDecoration(
               labelText: '对方 IP 地址',
-              hintText: '如 192.168.1.20',
+              hintText: '如 192.168.1.20 或 100.x.x.x',
               border: OutlineInputBorder(),
             ),
           ),
@@ -453,6 +460,81 @@ class _QrShowPanelState extends State<_QrShowPanel> {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 10),
+          Material(
+            color: const Color(0xFFF5F4F1),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: expired
+                  ? null
+                  : () async {
+                      final dial =
+                          '${widget.payload.host}:${widget.payload.port}';
+                      await Clipboard.setData(ClipboardData(text: dial));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('已复制 $dial')),
+                      );
+                    },
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.lan_outlined,
+                      size: 20,
+                      color: expired
+                          ? const Color(0xFFB8B4AA)
+                          : const Color(0xFF3D8A5A),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '对外地址',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: expired
+                            ? const Color(0xFFB8B4AA)
+                            : const Color(0xFF8B867C),
+                      ),
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Text(
+                        expired
+                            ? '—'
+                            : '${widget.payload.host}:${widget.payload.port}',
+                        textAlign: TextAlign.right,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: expired
+                              ? const Color(0xFFB8B4AA)
+                              : const Color(0xFF1A1918),
+                        ),
+                      ),
+                    ),
+                    if (!expired) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.copy_rounded,
+                        size: 16,
+                        color: Color(0xFF8B867C),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '异地组网时请先在概览将本机 IP 选为虚拟网地址，再让对方使用上方地址与配对密码。',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF8B867C)),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(

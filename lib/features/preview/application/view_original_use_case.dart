@@ -17,7 +17,7 @@ class ViewOriginalUseCase {
 
   Future<File> cacheFileFor(FileEntry entry) async {
     final dir = await getTemporaryDirectory();
-    final cacheDir = Directory(p.join(dir.path, 'wenjian_original_previews'));
+    final cacheDir = Directory(p.join(dir.path, 'hailimao_original_previews'));
     await cacheDir.create(recursive: true);
     final safe = '${entry.rootId}_${entry.relativePath}'
         .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');

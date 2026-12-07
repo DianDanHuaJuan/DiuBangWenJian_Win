@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:diubangwenjian/core/identity/migrations.dart' as identity;
-import 'package:diubangwenjian/core/task/transfer_task.dart';
-import 'package:diubangwenjian/core/task/transfer_task_store.dart';
+import 'package:hailimaofiles/core/identity/migrations.dart' as identity;
+import 'package:hailimaofiles/core/task/transfer_task.dart';
+import 'package:hailimaofiles/core/task/transfer_task_store.dart';
 
 void main() {
   sqfliteFfiInit();

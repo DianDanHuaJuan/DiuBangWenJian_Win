@@ -1,7 +1,7 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
-  构建铥棒文件Beta Windows Release 并编译 Inno Setup 安装包。
+  构建海狸猫文件 Windows Release 并编译 Inno Setup 安装包。
 
 .PARAMETER SkipFlutterBuild
   跳过 flutter build，仅校验产物并编译安装包。
@@ -50,7 +50,7 @@ function Test-ReleaseBundle {
     )
 
     $requiredFiles = @(
-        'diubangwenjian.exe',
+        'hailimaofiles.exe',
         'flutter_windows.dll',
         'ffmpeg.exe',
         'app_icon.ico',
@@ -163,7 +163,7 @@ if ($null -eq $iscc) {
 "@
 }
 
-$issPath = Join-Path $PSScriptRoot 'diubangwenjian.iss'
+$issPath = Join-Path $PSScriptRoot 'hailimaofiles.iss'
 Write-Host "编译安装包 (ISCC) ..."
 & $iscc `
     "/DMyAppVersion=$version" `
@@ -173,7 +173,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Inno Setup 编译失败。'
 }
 
-$outputExe = Join-Path $PSScriptRoot "output\DiuBangWenJian-Beta-Setup-$version.exe"
+$outputExe = Join-Path $PSScriptRoot "output\HaiLiMaoFiles-Setup-$version.exe"
 if (Test-Path -LiteralPath $outputExe) {
     $setupSize = (Get-Item -LiteralPath $outputExe).Length
     Write-Host "安装包已生成: $outputExe"

@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/identity/stable_device_id.dart';
-import 'package:diubangwenjian/core/pairing/pairing_payload.dart';
-import 'package:diubangwenjian/core/pairing/pairing_services.dart';
+import 'package:hailimaofiles/core/identity/stable_device_id.dart';
+import 'package:hailimaofiles/core/pairing/pairing_payload.dart';
+import 'package:hailimaofiles/core/pairing/pairing_services.dart';
 
 void main() {
   group('StableDeviceIdService.hashStableId', () {

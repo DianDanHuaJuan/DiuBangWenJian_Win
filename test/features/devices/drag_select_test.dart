@@ -1,4 +1,4 @@
-import 'package:diubangwenjian/features/devices/presentation/drag_select.dart';
+import 'package:hailimaofiles/features/devices/presentation/drag_select.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:diubangwenjian/core/storage/backup_category.dart';
-import 'package:diubangwenjian/core/storage/share_receive_paths.dart';
-import 'package:diubangwenjian/core/storage/storage_root.dart';
+import 'package:hailimaofiles/core/storage/backup_category.dart';
+import 'package:hailimaofiles/core/storage/share_receive_paths.dart';
+import 'package:hailimaofiles/core/storage/storage_root.dart';
 
 void main() {
   StorageRoot root(String id) => StorageRoot(

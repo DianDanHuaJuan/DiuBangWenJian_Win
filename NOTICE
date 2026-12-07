@@ -1,0 +1,24 @@
+海狸猫文件 (HaiLiMao Files) — Windows
+Copyright 2026 DianDanHuaJuan
+
+This product includes software developed by DianDanHuaJuan and contributors.
+Licensed under the Apache License, Version 2.0. See the LICENSE file and
+licenses/Apache-2.0.txt.
+
+Trademarks
+----------
+Apache License 2.0 Section 6 does not grant permission to use the trade names,
+trademarks, service marks, or product names of the Licensor, except as required
+for reasonable and customary use in describing the origin of the Work.
+"海狸猫文件"、"HaiLiMao Files"、"HaiLiMaoFiles" and related logos remain the
+property of their respective owners and are not licensed under Apache-2.0.
+
+Third-party components
+----------------------
+This Windows distribution includes an LGPL-licensed FFmpeg binary
+(assets/ffmpeg.exe), built with tool/build_ffmpeg_lgpl_wsl.sh (LGPL-only
+configure; no GPL encoders such as libx264). See THIRD_PARTY.md and
+licenses/LGPL-2.1.txt.
+
+Video playback may also use media_kit / libmpv (LGPL). Those components are
+not licensed under Apache-2.0; their terms continue to apply.

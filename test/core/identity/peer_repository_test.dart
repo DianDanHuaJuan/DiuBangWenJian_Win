@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:diubangwenjian/core/identity/migrations.dart' as identity;
-import 'package:diubangwenjian/core/identity/peer.dart';
-import 'package:diubangwenjian/core/identity/peer_repository.dart';
+import 'package:hailimaofiles/core/identity/migrations.dart' as identity;
+import 'package:hailimaofiles/core/identity/peer.dart';
+import 'package:hailimaofiles/core/identity/peer_repository.dart';
 
 void main() {
   sqfliteFfiInit();

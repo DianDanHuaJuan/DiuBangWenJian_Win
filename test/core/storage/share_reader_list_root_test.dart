@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/storage/share_reader.dart';
-import 'package:diubangwenjian/core/storage/storage_root.dart';
-import 'package:diubangwenjian/core/storage/storage_root_store.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/storage/share_reader.dart';
+import 'package:hailimaofiles/core/storage/storage_root.dart';
+import 'package:hailimaofiles/core/storage/storage_root_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';

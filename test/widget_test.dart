@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:diubangwenjian/app/app.dart';
-import 'package:diubangwenjian/app/bootstrap.dart';
+import 'package:hailimaofiles/app/app.dart';
+import 'package:hailimaofiles/app/bootstrap.dart';
 
 void main() {
   // sqflite 在 VM 测试环境无平台通道——切 ffi 工厂
@@ -24,7 +24,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const DiuBangApp());
+    await tester.pumpWidget(const HailimaoApp());
     // 身份采集带超时兜底（VM 环境平台通道挂起）——指纹 3 次重试 × 5s
     // + 设备信息 5s，最长 20s；推进 fake 时钟越过全链路超时
     await tester.pump(const Duration(seconds: 30));

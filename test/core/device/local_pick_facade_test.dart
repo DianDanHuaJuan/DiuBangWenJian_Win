@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/device/local_media_picker.dart';
-import 'package:diubangwenjian/core/device/local_pick_facade.dart';
-import 'package:diubangwenjian/core/storage/mime_types.dart';
+import 'package:hailimaofiles/core/device/local_media_picker.dart';
+import 'package:hailimaofiles/core/device/local_pick_facade.dart';
+import 'package:hailimaofiles/core/storage/mime_types.dart';
 
 void main() {
   group('MimeTypes.fromFileName', () {

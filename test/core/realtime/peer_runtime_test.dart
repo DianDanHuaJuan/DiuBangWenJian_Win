@@ -1,5 +1,5 @@
-import 'package:diubangwenjian/core/realtime/peer_runtime.dart';
-import 'package:diubangwenjian/core/realtime/peer_runtime_store.dart';
+import 'package:hailimaofiles/core/realtime/peer_runtime.dart';
+import 'package:hailimaofiles/core/realtime/peer_runtime_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

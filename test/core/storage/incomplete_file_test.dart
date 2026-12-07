@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/storage/incomplete_file.dart';
+import 'package:hailimaofiles/core/storage/incomplete_file.dart';
 
 void main() {
   test('discardIncompleteFile 删除存在的文件', () async {

@@ -4,14 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:diubangwenjian/core/auth/peer_fingerprint_middleware.dart';
-import 'package:diubangwenjian/core/host/http_host_service.dart';
-import 'package:diubangwenjian/core/identity/migrations.dart' as identity;
-import 'package:diubangwenjian/core/identity/peer.dart';
-import 'package:diubangwenjian/core/identity/peer_repository.dart';
-import 'package:diubangwenjian/core/identity/tls_certificate_builder.dart';
-import 'package:diubangwenjian/core/database/app_database.dart';
-import 'package:diubangwenjian/core/network/peer_api_client.dart';
+import 'package:hailimaofiles/core/auth/peer_fingerprint_middleware.dart';
+import 'package:hailimaofiles/core/host/http_host_service.dart';
+import 'package:hailimaofiles/core/identity/migrations.dart' as identity;
+import 'package:hailimaofiles/core/identity/peer.dart';
+import 'package:hailimaofiles/core/identity/peer_repository.dart';
+import 'package:hailimaofiles/core/identity/tls_certificate_builder.dart';
+import 'package:hailimaofiles/core/database/app_database.dart';
+import 'package:hailimaofiles/core/network/peer_api_client.dart';
 
 /// ping 信任链路端到端集成（真 TLS 宿主 + Bearer + 证书固定客户端）。
 void main() {

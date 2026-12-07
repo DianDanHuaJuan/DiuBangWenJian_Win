@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:diubangwenjian/core/task/transfer_task.dart';
-import 'package:diubangwenjian/features/devices/application/chat_media_preview.dart';
-import 'package:diubangwenjian/features/devices/domain/entities/chat_message.dart';
+import 'package:hailimaofiles/core/task/transfer_task.dart';
+import 'package:hailimaofiles/features/devices/application/chat_media_preview.dart';
+import 'package:hailimaofiles/features/devices/domain/entities/chat_message.dart';
 
 TransferTask _task({
   required String id,

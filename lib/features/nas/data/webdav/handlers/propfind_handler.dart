@@ -64,7 +64,7 @@ class PropfindHandler {
           ..writeln('    <D:propstat>')
           ..writeln('      <D:prop>')
           ..writeln('        <D:resourcetype><D:collection/></D:resourcetype>')
-          ..writeln('        <D:displayname>diubangfiles</D:displayname>')
+          ..writeln('        <D:displayname>HaiLiMaoFiles</D:displayname>')
           ..writeln('      </D:prop>')
           ..writeln('      <D:status>HTTP/1.1 200 OK</D:status>')
           ..writeln('    </D:propstat>')

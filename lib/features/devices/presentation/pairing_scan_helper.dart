@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/di/service_locator.dart';
 import '../../../core/discovery/peer_registry.dart';
@@ -16,7 +17,23 @@ Future<void> pairByPassword(BuildContext context) async {
     builder: (dialogContext) => const _OverviewPasswordDialog(),
   );
   if (!context.mounted || choice == null) return;
+  await _completePasswordPairing(context, choice);
+}
 
+/// 右上角「异地组网添加」：手填对方虚拟局域网 IP + 连接码。
+Future<void> pairByRemoteLan(BuildContext context) async {
+  final choice = await showDialog<_PasswordTarget>(
+    context: context,
+    builder: (dialogContext) => const _RemoteLanPairDialog(),
+  );
+  if (!context.mounted || choice == null) return;
+  await _completePasswordPairing(context, choice);
+}
+
+Future<void> _completePasswordPairing(
+  BuildContext context,
+  _PasswordTarget choice,
+) async {
   showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -274,6 +291,218 @@ class _OverviewPasswordDialogState extends State<_OverviewPasswordDialog> {
             foregroundColor: Colors.white,
           ),
           child: const Text('连接'),
+        ),
+      ],
+    );
+  }
+}
+
+/// 异地组网：手填虚拟局域网 IP + 连接码（与「密码连接」同一套配对协议）。
+class _RemoteLanPairDialog extends StatefulWidget {
+  const _RemoteLanPairDialog();
+
+  @override
+  State<_RemoteLanPairDialog> createState() => _RemoteLanPairDialogState();
+}
+
+class _RemoteLanPairDialogState extends State<_RemoteLanPairDialog> {
+  final _passwordController = TextEditingController();
+  final _hostController = TextEditingController();
+  late final TextEditingController _portController;
+  String _localDial = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _portController = TextEditingController(text: '$defaultHostPort');
+    _passwordController.addListener(() => setState(() {}));
+    _hostController.addListener(() => setState(() {}));
+    _portController.addListener(() => setState(() {}));
+    final host = serviceLocator.hostAddress;
+    final port = serviceLocator.hostPort;
+    if (host.isNotEmpty && host != '0.0.0.0') {
+      _localDial = '$host:$port';
+    }
+  }
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _hostController.dispose();
+    _portController.dispose();
+    super.dispose();
+  }
+
+  bool get _canSubmit {
+    final password = _passwordController.text.trim();
+    final host = _hostController.text.trim();
+    final port = int.tryParse(_portController.text.trim());
+    return password.isNotEmpty &&
+        host.isNotEmpty &&
+        port != null &&
+        port > 0 &&
+        port <= 65535;
+  }
+
+  void _submit() {
+    if (!_canSubmit) return;
+    final port =
+        int.tryParse(_portController.text.trim()) ?? defaultHostPort;
+    Navigator.of(context).pop(
+      _PasswordTarget(
+        password: _passwordController.text.trim(),
+        host: _hostController.text.trim(),
+        port: port,
+      ),
+    );
+  }
+
+  Future<void> _copyLocalDial() async {
+    if (_localDial.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: _localDial));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已复制本机对外地址')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return AlertDialog(
+      title: const Text('异地组网添加'),
+      content: SizedBox(
+        width: 340,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F4F1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  '适用于 Tailscale、ZeroTier、WireGuard、蒲公英等虚拟局域网。'
+                  '请先确保两边组网客户端已连通，再填写对方在该虚拟网中的 IP。'
+                  '配对仍使用对方「连接码」中的配对密码；成功后自动记住设备，无需再输密码。',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: Color(0xFF6E6B64),
+                  ),
+                ),
+              ),
+              if (_localDial.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Material(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: Color(0xFFE7E3DA)),
+                  ),
+                  child: InkWell(
+                    onTap: _copyLocalDial,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  '本机当前对外地址（点按复制）',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF8B867C),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _localDial,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1A1918),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.copy_rounded,
+                            size: 16,
+                            color: Color(0xFF8B867C),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '请在概览确认本机 IP 已选成虚拟网地址，再给对方使用。',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF8B867C)),
+                ),
+              ],
+              const SizedBox(height: 14),
+              TextField(
+                controller: _hostController,
+                autofocus: true,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: '对方虚拟局域网 IP',
+                  hintText: '如 100.x.x.x 或 172.16.x.x',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _portController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: '端口',
+                  hintText: '默认 5244',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _passwordController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: '配对密码（连接码）',
+                  hintText: '对方连接码中的 8 位数字',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: _canSubmit ? _submit : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: primary,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('配对'),
         ),
       ],
     );

@@ -47,8 +47,8 @@ class TlsCertificateBuilder {
     final publicKey = keyPair.publicKey as ECPublicKey;
 
     final attributes = <String, String>{
-      'CN': 'DiuBangWenJian $deviceLabel',
-      'O': 'DiuBangWenJian',
+      'CN': 'hailimaofiles $deviceLabel',
+      'O': 'hailimaofiles',
     };
 
     final csrPem = X509Utils.generateEccCsrPem(

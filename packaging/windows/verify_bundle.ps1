@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
   校验 Windows Release 目录是否满足分发/安装包要求。
@@ -18,7 +18,7 @@ if ([string]::IsNullOrWhiteSpace($ReleaseDir)) {
 $ReleaseDir = (Resolve-Path -LiteralPath $ReleaseDir).Path
 
 $requiredFiles = @(
-    'diubangwenjian.exe',
+    'hailimaofiles.exe',
     'flutter_windows.dll',
     'libmpv-2.dll',
     'ffmpeg.exe',

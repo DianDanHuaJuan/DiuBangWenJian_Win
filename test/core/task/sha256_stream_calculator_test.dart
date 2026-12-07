@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/task/sha256_stream_calculator.dart';
+import 'package:hailimaofiles/core/task/sha256_stream_calculator.dart';
 
 void main() {
   test('hashFile 与 hashBytes 一致', () async {

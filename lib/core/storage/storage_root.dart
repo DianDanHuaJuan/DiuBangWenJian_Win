@@ -20,7 +20,7 @@ class StorageRoot {
   /// path 根为绝对路径；saf 根为 content tree URI 字符串。
   final String uriOrPath;
 
-  /// UI 展示名（如 `Download/diubangfiles` 或用户自命名 OTG 目录）。
+  /// UI 展示名（如 `Download/HaiLiMaoFiles` 或用户自命名 OTG 目录）。
   final String displayName;
 
   final int addedAtMs;

@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
 
-import 'package:diubangwenjian/core/auth/peer_fingerprint_middleware.dart';
-import 'package:diubangwenjian/core/auth/request_signer.dart';
-import 'package:diubangwenjian/core/host/http_host_service.dart';
-import 'package:diubangwenjian/core/identity/peer.dart';
-import 'package:diubangwenjian/core/identity/tls_certificate_builder.dart';
+import 'package:hailimaofiles/core/auth/peer_fingerprint_middleware.dart';
+import 'package:hailimaofiles/core/auth/request_signer.dart';
+import 'package:hailimaofiles/core/host/http_host_service.dart';
+import 'package:hailimaofiles/core/identity/peer.dart';
+import 'package:hailimaofiles/core/identity/tls_certificate_builder.dart';
 
 void main() {
   /// 局域网轻量认证宿主集成（真 TLS + 真网络）：

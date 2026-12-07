@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/network/peer_address.dart';
+import 'package:hailimaofiles/core/network/peer_address.dart';
 
 void main() {
   group('PeerAddress', () {

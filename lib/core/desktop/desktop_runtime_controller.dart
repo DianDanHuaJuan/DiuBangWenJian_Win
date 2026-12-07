@@ -44,7 +44,7 @@ class DesktopRuntimeController with WindowListener {
   bool get launchAtStartupEnabled =>
       _store?.getBool(kvLaunchAtStartup) ?? true;
 
-  /// 托盘图标绝对路径（不依赖 CWD；与窗口 ico 同为铥棒绿标）。
+  /// 托盘图标绝对路径（不依赖 CWD；与窗口 ico 同为海狸猫 Logo）。
   static String? resolveTrayIconPath() {
     if (!Platform.isWindows) return null;
     final executable = Platform.resolvedExecutable;
@@ -132,7 +132,7 @@ class DesktopRuntimeController with WindowListener {
         center: true,
         backgroundColor: Colors.transparent,
         skipTaskbar: false,
-        title: '铥棒文件Beta',
+        title: '海狸猫文件',
       ),
       () async {
         await _ensureTrayInitialized();
@@ -223,7 +223,7 @@ class DesktopRuntimeController with WindowListener {
     try {
       await _systemTray.initSystemTray(
         iconPath: iconPath,
-        toolTip: '铥棒文件Beta',
+        toolTip: '海狸猫文件',
       );
       _trayReady = true;
       _systemTray.registerSystemTrayEventHandler((eventName) {
@@ -301,7 +301,7 @@ class DesktopRuntimeController with WindowListener {
     try {
       final exe = Platform.resolvedExecutable;
       LaunchAtStartup.instance.setup(
-        appName: '铥棒文件Beta',
+        appName: '海狸猫文件',
         appPath: exe,
         args: const [launchMinimizedArgument],
       );

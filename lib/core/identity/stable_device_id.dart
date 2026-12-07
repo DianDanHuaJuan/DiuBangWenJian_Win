@@ -17,7 +17,7 @@ class StableDeviceIdService {
         _windowsIdResolver = windowsIdResolver;
 
   static const _fallbackKey = 'identity.stable_device_id.fallback';
-  static const _hashSalt = 'diubangwenjian.stable.v1';
+  static const _hashSalt = 'hailimaofiles.stable.v1';
 
   final DeviceInfoPlugin _deviceInfo;
   final FlutterSecureStorage _secureStorage;

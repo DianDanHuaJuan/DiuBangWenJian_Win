@@ -20,7 +20,7 @@ add_executable(${BINARY_NAME} WIN32
 # that need different build settings.
 apply_standard_settings(${BINARY_NAME})
 
-# Source is UTF-8 (window title 铥棒文件Beta); required for MSVC narrow/wide literals.
+# Source is UTF-8 (window title 海狸猫文件); required for MSVC narrow/wide literals.
 target_compile_options(${BINARY_NAME} PRIVATE /utf-8)
 
 # Add preprocessor definitions for the build version.

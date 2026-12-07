@@ -22,7 +22,7 @@ class PreviewDiskCache {
   Future<Directory> _ensureDir() {
     return _dirFuture ??= () async {
       final tmp = await getTemporaryDirectory();
-      final d = Directory(p.join(tmp.path, 'wenjian_preview_cache'));
+      final d = Directory(p.join(tmp.path, 'hailimao_preview_cache'));
       if (!await d.exists()) await d.create(recursive: true);
       return d;
     }();

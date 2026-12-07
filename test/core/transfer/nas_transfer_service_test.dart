@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/transfer/nas_transfer_service.dart';
+import 'package:hailimaofiles/core/transfer/nas_transfer_service.dart';
 
 void main() {
   test('encode/decode remotePath', () {

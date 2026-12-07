@@ -1,21 +1,23 @@
-; 铥棒文件Beta Windows 安装包脚本（Inno Setup 6）
+; 海狸猫文件 Windows 安装包脚本（Inno Setup 6）
 ; 编译前请先执行 flutter build windows --release，或使用 build_installer.ps1
-; 显示名：铥棒文件Beta；安装目录 / 快捷方式：DiuBangWenJian Beta
+; 显示名 / 快捷方式 / 安装目录：海狸猫文件（不带 Beta）
+; applicationId（Android）对照：com.hailimaofiles — 见 docs/品牌与包名字典.md
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "2.0.0"
 #endif
 
 #ifndef MyAppVersionFull
-  #define MyAppVersionFull "0.1.0+1"
+  #define MyAppVersionFull "2.0.0+1"
 #endif
 
-#define MyAppName "铥棒文件Beta"
-#define MyAppShortcutName "DiuBangWenJian Beta"
-#define MyAppDirName "DiuBangWenJian Beta"
-#define MyAppPublisher "铥棒文件Beta"
-#define MyAppExeName "diubangwenjian.exe"
-#define MyAppId "{{B7E2D4A9-5C1F-4E8B-9A3D-6F0C8E2B1D47}"
+#define MyAppName "海狸猫文件"
+#define MyAppShortcutName "海狸猫文件"
+#define MyAppDirName "HaiLiMaoFiles"
+#define MyAppPublisher "海狸猫文件"
+#define MyAppExeName "hailimaofiles.exe"
+; 新 AppId：与旧铥棒安装包断开，测试阶段不继承旧卸载项
+#define MyAppId "{{A1C8E3F2-7B4D-4A91-8E6C-2D5F9B0A4E18}"
 #define ReleaseDir "..\..\build\windows\x64\runner\Release"
 
 [Setup]
@@ -28,7 +30,7 @@ DefaultDirName={autopf}\{#MyAppDirName}
 DefaultGroupName={#MyAppShortcutName}
 AllowNoIcons=yes
 OutputDir=output
-OutputBaseFilename=DiuBangWenJian-Beta-Setup-{#MyAppVersion}
+OutputBaseFilename=HaiLiMaoFiles-Setup-{#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -38,11 +40,13 @@ MinVersion=10.0
 PrivilegesRequired=admin
 CloseApplications=yes
 CloseApplicationsFilter=*.exe,*.dll,*.so
-; 安装向导 / Setup.exe 图标（绿标铥棒）
+; 安装向导 / Setup.exe 图标（海狸猫 Logo）
 SetupIconFile=..\..\windows\runner\resources\app_icon.ico
 ; 控制面板卸载项图标
 UninstallDisplayIcon={app}\app_icon.ico
 DisableProgramGroupPage=yes
+; Apache-2.0 全文（安装向导可展示）；LGPL 等见安装目录 licenses/
+LicenseFile=..\..\LICENSE
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
@@ -52,6 +56,11 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 
 [Files]
 Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "vc_redist.x64.exe"
+; 开源与第三方许可证（Apache-2.0 主协议 + LGPL 附带文本）
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\THIRD_PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [Icons]
 ; 快捷方式用拼音名；IconFilename 指向绿标 ico
@@ -62,7 +71,7 @@ Name: "{autodesktop}\{#MyAppShortcutName}"; Filename: "{app}\{#MyAppExeName}"; I
 Filename: "{app}\{#MyAppExeName}"; Description: "启动 {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
 [Messages]
-chinesesimplified.BeveledLabel=铥棒文件Beta（Windows 10/11 x64）
+chinesesimplified.BeveledLabel=海狸猫文件（Windows 10/11 x64）
 
 ; 兜底清理安装目录残留（仅限 {app}，不触及用户共享目录）
 [UninstallDelete]

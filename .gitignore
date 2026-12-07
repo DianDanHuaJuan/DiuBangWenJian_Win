@@ -62,3 +62,8 @@ windows/.dart_tool/
 *.temp
 /installer/
 /packaging/windows/output/
+
+# 签名密钥（见 docs/品牌与包名字典.md）
+*.jks
+*.keystore
+*.p12

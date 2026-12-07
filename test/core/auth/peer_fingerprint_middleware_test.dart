@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
 
-import 'package:diubangwenjian/core/auth/peer_fingerprint_middleware.dart';
-import 'package:diubangwenjian/core/auth/request_signer.dart';
-import 'package:diubangwenjian/core/identity/peer.dart';
+import 'package:hailimaofiles/core/auth/peer_fingerprint_middleware.dart';
+import 'package:hailimaofiles/core/auth/request_signer.dart';
+import 'package:hailimaofiles/core/identity/peer.dart';
 
 void main() {
   final testFingerprint = 'ab' * 32;

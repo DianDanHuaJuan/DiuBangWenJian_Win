@@ -121,13 +121,13 @@ class DeviceIdentityService {
           : (computer.isNotEmpty ? computer : Platform.operatingSystemVersion);
       _cachedDefaultName = hostname.isNotEmpty
           ? hostname
-          : (computer.isNotEmpty ? computer : '铥棒文件Beta');
+          : (computer.isNotEmpty ? computer : '海狸猫文件');
     } catch (_) {
       final hostname = Platform.localHostname.trim();
       _cachedBrand ??= 'Windows';
       _cachedModel ??= Platform.operatingSystemVersion;
       _cachedDefaultName ??=
-          hostname.isNotEmpty ? hostname : '铥棒文件Beta';
+          hostname.isNotEmpty ? hostname : '海狸猫文件';
     }
   }
 

@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/identity/peer.dart';
-import 'package:diubangwenjian/core/pairing/pairing_payload.dart';
-import 'package:diubangwenjian/core/pairing/pairing_services.dart';
-import 'package:diubangwenjian/core/pairing/pair_password_service.dart';
-import 'package:diubangwenjian/core/pairing/qr_crypto.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/identity/peer.dart';
+import 'package:hailimaofiles/core/pairing/pairing_payload.dart';
+import 'package:hailimaofiles/core/pairing/pairing_services.dart';
+import 'package:hailimaofiles/core/pairing/pair_password_service.dart';
+import 'package:hailimaofiles/core/pairing/qr_crypto.dart';
 
 void main() {
   group('NASPAIR4 载荷', () {

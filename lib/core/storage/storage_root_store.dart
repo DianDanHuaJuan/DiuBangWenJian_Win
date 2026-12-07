@@ -16,7 +16,7 @@ import 'storage_root.dart';
 /// 当前根 + 历史根持久化（doc/02 storage_root_store）。
 ///
 /// - 写只进 [current]；不自动切盘（决策 #14）。
-/// - 默认写根有且仅有公共 `Download/diubangfiles`；禁止应用私有目录落盘。
+/// - 默认写根有且仅有公共 `Download/HaiLiMaoFiles`；禁止应用私有目录落盘。
 /// - 用户手动改过的根以用户为准，不再静默跳回默认（除非当前根是私有目录）。
 class StorageRootStore {
   StorageRootStore({
@@ -221,7 +221,7 @@ class StorageRootStore {
     }
   }
 
-  /// 创建默认写根：仅公共 `Download/diubangfiles`，并**仅此一次**建四分类空目录。
+  /// 创建默认写根：仅公共 `Download/HaiLiMaoFiles`，并**仅此一次**建四分类空目录。
   Future<StorageRoot> _createDefaultRoot() async {
     final dir = await resolveDefaultShareDirectory();
     for (final cat in BackupCategory.values) {
@@ -256,7 +256,7 @@ Future<void> ensureShareStorageReady() => resolveDefaultShareDirectory();
 
 Future<Directory>? _resolveDefaultShareInFlight;
 
-/// 解析默认可写共享目录：有且仅有公共 `Download/diubangfiles`，失败则抛错（不回退私有目录）。
+/// 解析默认可写共享目录：有且仅有公共 `Download/HaiLiMaoFiles`，失败则抛错（不回退私有目录）。
 ///
 /// 默认路径（无 [tryPublicDownload]）单飞：并发调用共用一次探测。
 Future<Directory> resolveDefaultShareDirectory({

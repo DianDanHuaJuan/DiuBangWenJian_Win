@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/storage/storage_path_policy.dart';
-import 'package:diubangwenjian/core/storage/storage_volumes.dart';
+import 'package:hailimaofiles/core/storage/storage_path_policy.dart';
+import 'package:hailimaofiles/core/storage/storage_volumes.dart';
 
 class _FakeVolumes extends StorageVolumes {
   _FakeVolumes(this.vols);
@@ -29,7 +29,7 @@ void main() {
         writable: true,
       ),
     ]);
-    final path = '/storage/emulated/0/Download/diubangfiles/inbox/a/b.jpg';
+    final path = '/storage/emulated/0/Download/HaiLiMaoFiles/inbox/a/b.jpg';
     expect(await isRemovableStoragePath(path, volumes: vols), isFalse);
     expect(await shouldScanIntoMediaStore(path, volumes: vols), isTrue);
   });
@@ -44,7 +44,7 @@ void main() {
         writable: true,
       ),
     ]);
-    final path = '/storage/XXXX-YYYY/diubangfiles/inbox/a/b.jpg';
+    final path = '/storage/XXXX-YYYY/HaiLiMaoFiles/inbox/a/b.jpg';
     expect(await isRemovableStoragePath(path, volumes: vols), isTrue);
     expect(await shouldScanIntoMediaStore(path, volumes: vols), isFalse);
   });

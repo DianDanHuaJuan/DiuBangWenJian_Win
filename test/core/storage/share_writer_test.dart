@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diubangwenjian/core/common/app_exception.dart';
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/storage/share_writer.dart';
-import 'package:diubangwenjian/core/storage/storage_constants.dart';
-import 'package:diubangwenjian/core/storage/storage_root.dart';
-import 'package:diubangwenjian/core/storage/storage_root_store.dart';
+import 'package:hailimaofiles/core/common/app_exception.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/storage/share_writer.dart';
+import 'package:hailimaofiles/core/storage/storage_constants.dart';
+import 'package:hailimaofiles/core/storage/storage_root.dart';
+import 'package:hailimaofiles/core/storage/storage_root_store.dart';
 
 void main() {
   late Directory tempDir;
@@ -186,18 +186,18 @@ void main() {
   test('isAppPrivateStoragePath 识别沙箱路径', () {
     expect(
       isAppPrivateStoragePath(
-        '/data/user/0/com.example/app_flutter/diubangfiles',
+        '/data/user/0/com.example/app_flutter/HaiLiMaoFiles',
       ),
       isTrue,
     );
     expect(
       isAppPrivateStoragePath(
-        '/storage/emulated/0/Android/data/com.example/files/diubangfiles',
+        '/storage/emulated/0/Android/data/com.example/files/HaiLiMaoFiles',
       ),
       isTrue,
     );
     expect(
-      isAppPrivateStoragePath('/storage/emulated/0/Download/diubangfiles'),
+      isAppPrivateStoragePath('/storage/emulated/0/Download/HaiLiMaoFiles'),
       isFalse,
     );
   });

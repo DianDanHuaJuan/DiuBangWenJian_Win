@@ -5,21 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/identity/migrations.dart' as identity;
-import 'package:diubangwenjian/core/network/peer_api_client.dart';
-import 'package:diubangwenjian/core/realtime/realtime_connection_registry.dart';
-import 'package:diubangwenjian/core/realtime/realtime_event.dart';
-import 'package:diubangwenjian/core/realtime/realtime_session_service.dart';
-import 'package:diubangwenjian/core/storage/share_writer.dart';
-import 'package:diubangwenjian/core/storage/storage_constants.dart';
-import 'package:diubangwenjian/core/storage/storage_root.dart';
-import 'package:diubangwenjian/core/storage/storage_root_store.dart';
-import 'package:diubangwenjian/core/task/transfer_task.dart';
-import 'package:diubangwenjian/core/task/transfer_task_store.dart';
-import 'package:diubangwenjian/features/devices/application/offer_accept_service.dart';
-import 'package:diubangwenjian/features/devices/data/datasources/chat_local_data_source.dart';
-import 'package:diubangwenjian/features/devices/data/repositories/chat_repository.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/identity/migrations.dart' as identity;
+import 'package:hailimaofiles/core/network/peer_api_client.dart';
+import 'package:hailimaofiles/core/realtime/realtime_connection_registry.dart';
+import 'package:hailimaofiles/core/realtime/realtime_event.dart';
+import 'package:hailimaofiles/core/realtime/realtime_session_service.dart';
+import 'package:hailimaofiles/core/storage/share_writer.dart';
+import 'package:hailimaofiles/core/storage/storage_constants.dart';
+import 'package:hailimaofiles/core/storage/storage_root.dart';
+import 'package:hailimaofiles/core/storage/storage_root_store.dart';
+import 'package:hailimaofiles/core/task/transfer_task.dart';
+import 'package:hailimaofiles/core/task/transfer_task_store.dart';
+import 'package:hailimaofiles/features/devices/application/offer_accept_service.dart';
+import 'package:hailimaofiles/features/devices/data/datasources/chat_local_data_source.dart';
+import 'package:hailimaofiles/features/devices/data/repositories/chat_repository.dart';
 
 class _StubPeerApi extends PeerApiClient {
   _StubPeerApi()

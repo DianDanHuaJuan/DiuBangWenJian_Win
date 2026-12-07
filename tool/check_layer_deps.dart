@@ -25,10 +25,10 @@ const allowFeatureCross = <String, Set<String>>{
 };
 
 final featureImportRe = RegExp(
-  r'''import\s+['"](?:package:diubangwenjian/|(\.\./)+)features/([a-z_]+)/''',
+  r'''import\s+['"](?:package:hailimaofiles/|(\.\./)+)features/([a-z_]+)/''',
 );
 final coreToFeaturesRe = RegExp(
-  r'''import\s+['"](?:package:diubangwenjian/|(\.\./)+)features/''',
+  r'''import\s+['"](?:package:hailimaofiles/|(\.\./)+)features/''',
 );
 
 void main() {

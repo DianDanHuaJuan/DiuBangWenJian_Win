@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/discovery/discovery_foreground_guard.dart';
+import 'package:hailimaofiles/core/discovery/discovery_foreground_guard.dart';
 
 void main() {
   group('DiscoveryForegroundGuard', () {

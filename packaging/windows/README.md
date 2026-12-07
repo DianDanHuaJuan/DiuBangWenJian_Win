@@ -13,11 +13,11 @@
 完成后安装包在：
 
 ```text
-packaging\windows\output\DiuBangWenJian-Beta-Setup-<版本号>.exe
+packaging\windows\output\HaiLiMaoFiles-Setup-<版本号>.exe
 ```
 
-版本号取自根目录 `pubspec.yaml` 的 `version`（例如 `0.1.0+1` → `DiuBangWenJian-Beta-Setup-0.1.0.exe`）。  
-应用显示名：**铥棒文件Beta**；开始菜单 / 桌面快捷方式 / 安装目录名：**DiuBangWenJian Beta**。  
+版本号取自根目录 `pubspec.yaml` 的 `version`（例如 `2.0.0+1` → `HaiLiMaoFiles-Setup-2.0.0.exe`）。  
+应用显示名 / 快捷方式：**海狸猫文件**；安装目录名：**HaiLiMaoFiles**。  
 把这个 Setup 发给别人安装即可；安装目录里会带上 `ffmpeg.exe`，无需再下载。
 
 ---
@@ -57,7 +57,7 @@ packaging\windows\output\DiuBangWenJian-Beta-Setup-<版本号>.exe
 3. 把绿标 `app_icon.ico` 同步到 Release
 4. 部署 `vcruntime140.dll` 等 MSVC 运行库
 5. 校验 Release 完整性
-6. 调用 Inno Setup 编译 `diubangwenjian.iss`
+6. 调用 Inno Setup 编译 `hailimaofiles.iss`
 
 `ffmpeg.exe` 随主程序进安装目录：缩略图抽帧、HLS 转码直接用安装旁的那份，不依赖系统 PATH。
 
@@ -68,6 +68,8 @@ bash tool/build_ffmpeg_lgpl_wsl.sh
 ```
 
 默认输出到 `assets/ffmpeg.exe`。不要用网上 GPL 版覆盖。
+
+许可证：主协议 Apache-2.0；`ffmpeg.exe` / media_kit 为 LGPL，见仓库根目录 `LICENSE`、`NOTICE`、`THIRD_PARTY.md`、`licenses/`。安装包会把这些文件打进 `{app}`。
 
 ---
 

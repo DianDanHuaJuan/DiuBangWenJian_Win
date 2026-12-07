@@ -4,14 +4,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diubangwenjian/core/auth/peer_fingerprint_middleware.dart';
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/host/http_host_service.dart';
-import 'package:diubangwenjian/core/identity/peer.dart';
-import 'package:diubangwenjian/core/identity/tls_certificate_builder.dart';
-import 'package:diubangwenjian/core/pairing/pairing_services.dart';
-import 'package:diubangwenjian/features/devices/data/datasources/pairing_remote_data_source.dart';
-import 'package:diubangwenjian/features/devices/data/host_endpoints/pairing_endpoint.dart';
+import 'package:hailimaofiles/core/auth/peer_fingerprint_middleware.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/host/http_host_service.dart';
+import 'package:hailimaofiles/core/identity/peer.dart';
+import 'package:hailimaofiles/core/identity/tls_certificate_builder.dart';
+import 'package:hailimaofiles/core/pairing/pairing_services.dart';
+import 'package:hailimaofiles/features/devices/data/datasources/pairing_remote_data_source.dart';
+import 'package:hailimaofiles/features/devices/data/host_endpoints/pairing_endpoint.dart';
 
 /// 真 TLS + 真 Dio enroll。
 void main() {

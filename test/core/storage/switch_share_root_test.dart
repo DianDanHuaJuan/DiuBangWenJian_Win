@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diubangwenjian/core/common/app_exception.dart';
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/storage/storage_path_policy.dart';
-import 'package:diubangwenjian/core/storage/storage_root.dart';
-import 'package:diubangwenjian/core/storage/storage_root_store.dart';
-import 'package:diubangwenjian/core/storage/switch_share_root.dart';
+import 'package:hailimaofiles/core/common/app_exception.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/storage/storage_path_policy.dart';
+import 'package:hailimaofiles/core/storage/storage_root.dart';
+import 'package:hailimaofiles/core/storage/storage_root_store.dart';
+import 'package:hailimaofiles/core/storage/switch_share_root.dart';
 
 void main() {
   late Directory tempDir;
@@ -40,7 +40,7 @@ void main() {
     }
   });
 
-  test('toDirectory 直接以所选目录为写根，不套 diubangfiles', () async {
+  test('toDirectory 直接以所选目录为写根，不套 HaiLiMaoFiles', () async {
     final vol = await Directory.systemTemp.createTemp('wenjian_vol_');
     addTearDown(() async {
       if (await vol.exists()) await vol.delete(recursive: true);
@@ -99,7 +99,7 @@ void main() {
   test('toDirectory 拒绝应用私有目录', () async {
     await expectLater(
       switcher.toDirectory(
-        '/data/user/0/com.example/app_flutter/diubangfiles',
+        '/data/user/0/com.example/app_flutter/HaiLiMaoFiles',
       ),
       throwsA(
         predicate(

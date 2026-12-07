@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/identity/tls_certificate_builder.dart';
+import 'package:hailimaofiles/core/identity/tls_certificate_builder.dart';
 
 void main() {
   test('指纹钉扎：Identity 指纹必须等于 TLS 握手 cert.der 的 SHA-256', () async {

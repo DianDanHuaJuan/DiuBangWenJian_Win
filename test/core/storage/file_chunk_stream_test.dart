@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:diubangwenjian/core/storage/file_chunk_stream.dart';
+import 'package:hailimaofiles/core/storage/file_chunk_stream.dart';
 
 void main() {
   late Directory tempDir;

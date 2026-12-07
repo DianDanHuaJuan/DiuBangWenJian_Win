@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diubangwenjian/core/discovery/discovery_service.dart';
-import 'package:diubangwenjian/core/discovery/peer_registry.dart';
-import 'package:diubangwenjian/core/identity/peer.dart';
+import 'package:hailimaofiles/core/discovery/discovery_service.dart';
+import 'package:hailimaofiles/core/discovery/peer_registry.dart';
+import 'package:hailimaofiles/core/identity/peer.dart';
 
 void main() {
   group('AnnouncePayload 编解码', () {

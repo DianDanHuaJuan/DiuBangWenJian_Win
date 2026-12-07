@@ -23,7 +23,7 @@ class SwitchShareRoot {
 
   /// 用户点选卷内子目录或任意目录后调用。
   ///
-  /// 直接以所选路径为写根，不再套 `diubangfiles`。
+  /// 直接以所选路径为写根，不再套 `HaiLiMaoFiles`。
   /// 若所选为某存储介质根目录则拒绝（避免整盘当 inbox）。
   Future<StorageRoot> toDirectory(
     String selectedPath, {

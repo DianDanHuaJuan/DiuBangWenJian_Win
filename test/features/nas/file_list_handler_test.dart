@@ -5,17 +5,17 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shelf/shelf.dart';
 
-import 'package:diubangwenjian/core/auth/peer_fingerprint_middleware.dart';
-import 'package:diubangwenjian/core/common/key_value_store.dart';
-import 'package:diubangwenjian/core/identity/peer.dart';
-import 'package:diubangwenjian/core/storage/media_library_service.dart';
-import 'package:diubangwenjian/core/storage/share_reader.dart';
-import 'package:diubangwenjian/core/storage/storage_root.dart';
-import 'package:diubangwenjian/core/storage/storage_root_store.dart';
-import 'package:diubangwenjian/features/nas/application/nas_service_switch.dart';
-import 'package:diubangwenjian/features/nas/data/api/handlers/file_list_handler.dart';
-import 'package:diubangwenjian/features/nas/data/nas_share_scope.dart';
-import 'package:diubangwenjian/features/nas/data/share_path_resolver.dart';
+import 'package:hailimaofiles/core/auth/peer_fingerprint_middleware.dart';
+import 'package:hailimaofiles/core/common/key_value_store.dart';
+import 'package:hailimaofiles/core/identity/peer.dart';
+import 'package:hailimaofiles/core/storage/media_library_service.dart';
+import 'package:hailimaofiles/core/storage/share_reader.dart';
+import 'package:hailimaofiles/core/storage/storage_root.dart';
+import 'package:hailimaofiles/core/storage/storage_root_store.dart';
+import 'package:hailimaofiles/features/nas/application/nas_service_switch.dart';
+import 'package:hailimaofiles/features/nas/data/api/handlers/file_list_handler.dart';
+import 'package:hailimaofiles/features/nas/data/nas_share_scope.dart';
+import 'package:hailimaofiles/features/nas/data/share_path_resolver.dart';
 
 void main() {
   late Directory tempDir;
@@ -42,7 +42,7 @@ void main() {
         id: 'test_root',
         kind: StorageRootKind.path,
         uriOrPath: tempDir.path,
-        displayName: 'Download/diubangfiles',
+        displayName: 'Download/HaiLiMaoFiles',
         addedAtMs: 1,
       ),
     );

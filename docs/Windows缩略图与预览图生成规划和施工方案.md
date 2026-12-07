@@ -1,9 +1,9 @@
 # Windows 缩略图与预览图生成：规划与施工方案
 
 > 状态：**定案修订（2026-11-18 夜）** · 调度/日志/索引防抖已按 §14 二次实测回改  
-> 适用范围：Windows 客户端/NAS（`DiuBangWenJian_Windows`）作为 **NAS 主机** 时的 grid/preview 生成、落盘与调度  
+> 适用范围：Windows 客户端/NAS（`hailimaofiles_Windows`）作为 **NAS 主机** 时的 grid/preview 生成、落盘与调度  
 > 对端浏览方：安卓 / Windows 客户端（HTTP 契约不变，仍走 `GET /api/v1/thumbnail?type=grid|preview`）  
-> 关联：[`缩略图与预览图缓存方案.md`](../../DiuBangWenJian/docs/缩略图与预览图缓存方案.md)（安卓仓；本方案修订其中 Windows 主机侧「preview 可落盘」「允许受控预热」）  
+> 关联：[`缩略图与预览图缓存方案.md`](../../hailimaofiles/docs/缩略图与预览图缓存方案.md)（安卓仓；本方案修订其中 Windows 主机侧「preview 可落盘」「允许受控预热」）  
 > 参考：旧项目 `D:\tmp\DiuBangNASServer_Windows`；Immich / Nextcloud 有界并发、按需优先、后台时间片；Flutter isolate 背压实践  
 > 约束：测试阶段可不兼容旧版
 

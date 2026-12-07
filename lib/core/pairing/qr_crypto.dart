@@ -9,7 +9,7 @@ import 'package:cryptography/cryptography.dart';
 /// 扫码：X25519 临时密钥协商 → HKDF-SHA256 派生 AES-256-GCM 会话密钥。
 /// 密码：PBKDF2-SHA256 派生同一长度密钥，复用 seal/open。
 class PairingCrypto {
-  static const _pairingInfo = 'diubangwenjian/pairing/v1';
+  static const _pairingInfo = 'hailimaofiles/pairing/v1';
 
   /// X25519 密钥对（临时，仅配对会话期间存活）。
   Future<SimpleKeyPair> generateEphemeralKeyPair() => X25519().newKeyPair();
@@ -84,7 +84,7 @@ class PairingCrypto {
     );
     final key = await kdf.deriveKey(
       secretKey: SecretKey(utf8.encode(password)),
-      nonce: utf8.encode('diubangwenjian/pair-password'),
+      nonce: utf8.encode('hailimaofiles/pair-password'),
     );
     final bytes = await key.extractBytes();
     if (_pendingPassword == password) {

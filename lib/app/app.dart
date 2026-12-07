@@ -11,8 +11,8 @@ import 'ui/app_dialog.dart';
 import 'ui/stable_keyboard_insets.dart';
 
 /// Root widget of the app.
-class DiuBangApp extends StatefulWidget {
-  const DiuBangApp({super.key});
+class HailimaoApp extends StatefulWidget {
+  const HailimaoApp({super.key});
 
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
@@ -21,10 +21,10 @@ class DiuBangApp extends StatefulWidget {
   static final GoRouter router = buildAppRouter(navigatorKey: navigatorKey);
 
   @override
-  State<DiuBangApp> createState() => _DiuBangAppState();
+  State<HailimaoApp> createState() => _HailimaoAppState();
 }
 
-class _DiuBangAppState extends State<DiuBangApp> with WidgetsBindingObserver {
+class _HailimaoAppState extends State<HailimaoApp> with WidgetsBindingObserver {
   bool _dialogOpen = false;
 
   @override
@@ -57,7 +57,7 @@ class _DiuBangAppState extends State<DiuBangApp> with WidgetsBindingObserver {
 
   Future<void> _showDiscoveryFailure(DiscoveryEnsureResult result) async {
     if (_dialogOpen) return;
-    final nav = DiuBangApp.navigatorKey.currentState;
+    final nav = HailimaoApp.navigatorKey.currentState;
     final context = nav?.overlay?.context ?? nav?.context;
     if (context == null || !context.mounted) return;
     if (WidgetsBinding.instance.runtimeType
@@ -90,9 +90,9 @@ class _DiuBangAppState extends State<DiuBangApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: '铥棒文件Beta',
+      title: '海狸猫文件',
       theme: buildAppTheme(),
-      routerConfig: DiuBangApp.router,
+      routerConfig: HailimaoApp.router,
       builder: (context, child) {
         return StableKeyboardInsets(
           child: child ?? const SizedBox.shrink(),

@@ -14,7 +14,7 @@ class NasPeerPreviewCache {
 
   static final NasPeerPreviewCache instance = NasPeerPreviewCache._();
 
-  static const _manifestName = 'wenjian_nas_preview_session.json';
+  static const _manifestName = 'hailimao_nas_preview_session.json';
 
   Future<File>? _manifestFuture;
   Map<String, _PeerSession>? _peers;

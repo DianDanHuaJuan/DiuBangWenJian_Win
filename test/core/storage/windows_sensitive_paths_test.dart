@@ -1,4 +1,4 @@
-import 'package:diubangwenjian/core/storage/windows_sensitive_paths.dart';
+import 'package:hailimaofiles/core/storage/windows_sensitive_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
