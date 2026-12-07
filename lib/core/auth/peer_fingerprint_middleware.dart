@@ -1,12 +1,18 @@
+import 'dart:io';
+
 import 'package:shelf/shelf.dart';
 
 import '../identity/peer.dart';
+import '../network/peer_address.dart';
 
 /// 认证通过后注入管道的 [Peer]（互传端点从 context 取用）。
 const peerKey = 'host.peer';
 
 /// peer 查表回调（PeerRepository.findByFingerprint 满足之）。
 typedef PeerLookup = Future<Peer?> Function(String fingerprint);
+
+/// 已认证入站请求钩子（presence 续命等；异常由调用方吞掉，不影响业务响应）。
+typedef AuthenticatedPeerCallback = void Function(Peer peer, String? remoteIp);
 
 /// 局域网轻量认证头：
 /// - `X-Peer-Fingerprint`：发起方 Device ID（查 peers 表）
@@ -23,9 +29,11 @@ const authorizationHeader = 'authorization';
 /// 无 CA 层架构下不请求客户端证书。
 ///
 /// [exemptPaths]：认证前引导路径（配对端点），直接放行。
+/// [onAuthenticated]：任意已认证请求（含 NAS/互传，不限 `/ping`）回调一次。
 Middleware peerFingerprintMiddleware({
   required PeerLookup peerLookup,
   Set<String> exemptPaths = const {},
+  AuthenticatedPeerCallback? onAuthenticated,
 }) {
   final normalizedExempt = {
     for (final p in exemptPaths) _normalizePath(p),
@@ -51,8 +59,21 @@ Middleware peerFingerprintMiddleware({
           return _reject(401, 'invalid bearer secret');
         }
 
+        if (onAuthenticated != null) {
+          try {
+            onAuthenticated(peer, remoteIpFromShelfRequest(request));
+          } catch (_) {}
+        }
+
         return inner(request.change(context: {peerKey: peer}));
       };
+}
+
+/// 从 shelf 请求取 TCP 源 IPv4（入站 presence 拨号用）。
+String? remoteIpFromShelfRequest(Request request) {
+  final info = request.context['shelf.io.connection_info'];
+  if (info is! HttpConnectionInfo) return null;
+  return PeerAddress.preferIpv4(info.remoteAddress.address);
 }
 
 String _normalizePath(String path) {

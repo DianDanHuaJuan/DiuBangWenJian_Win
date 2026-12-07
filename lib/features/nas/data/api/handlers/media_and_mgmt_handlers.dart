@@ -353,6 +353,148 @@ class MkdirHandler {
   }
 }
 
+/// POST /api/v1/files/rename —— 目录树同目录重命名（文件或文件夹）。
+class RenameHandler {
+  static const path = NasApiPaths.filesRename;
+
+  RenameHandler({
+    required this.shareReader,
+    required this.resolver,
+    this.shareScope,
+  });
+
+  final ShareReader shareReader;
+  final SharePathResolver resolver;
+  final NasShareScope? shareScope;
+
+  Handler get handler => (Request request) async {
+        final peer = request.context[peerKey] as Peer?;
+        if (peer == null) return Response.unauthorized('peer required');
+        Map<String, dynamic> body;
+        try {
+          body =
+              jsonDecode(await request.readAsString()) as Map<String, dynamic>;
+        } catch (_) {
+          return Response.badRequest(body: 'invalid json');
+        }
+        var rootId = (body['rootId'] as String? ?? '').trim();
+        final path = ((body['path'] as String?) ?? '')
+            .replaceAll('\\', '/')
+            .trim();
+        final from = ((body['from'] as String?) ?? '').trim();
+        final to = ((body['to'] as String?) ?? '').trim();
+        if (rootId.isEmpty || from.isEmpty || to.isEmpty) {
+          return Response.badRequest(body: 'rootId, from and to required');
+        }
+        if (SharePathResolver.isUnsafeName(from) ||
+            SharePathResolver.isUnsafeName(to) ||
+            from.contains('/') ||
+            to.contains('/') ||
+            from == '.' ||
+            from == '..' ||
+            to == '.' ||
+            to == '..') {
+          return Response.badRequest(body: 'invalid name');
+        }
+        if (path.isNotEmpty && SharePathResolver.isUnsafeName(path)) {
+          return Response.forbidden('invalid path');
+        }
+
+        try {
+          if (rootId.startsWith(ExternalVolumeBrowser.rootIdPrefix)) {
+            final browser = ExternalVolumeBrowser();
+            final vol = browser.volumePathFromRootId(rootId);
+            if (vol == null || vol.isEmpty) {
+              return Response.badRequest(body: 'invalid external root');
+            }
+            if (shareScope?.isCustom == true) {
+              final parentPath = path.isEmpty
+                  ? vol
+                  : p.join(vol, path.replaceAll('/', p.separator));
+              final fromAbs = p.join(parentPath, from);
+              final toAbs = p.join(parentPath, to);
+              if (!shareScope!.allows(fromAbs) || !shareScope!.allows(toAbs)) {
+                return Response.forbidden('denied');
+              }
+            }
+            final result = await browser.renameEntry(
+              volumePath: vol,
+              parentRelativePath: path,
+              fromName: from,
+              toName: to,
+            );
+            return _renameResult(result, rootId: rootId);
+          }
+
+          if (shareScope?.isCustom == true) {
+            final result = await shareScope!.renameEntry(
+              parentRelativePath: path,
+              fromName: from,
+              toName: to,
+            );
+            return _renameResult(result, rootId: rootId);
+          }
+
+          rootId = await resolver.resolveRootId(rootId);
+          final result = await shareReader.renameEntry(
+            rootId: rootId,
+            parentRelativePath: path,
+            fromName: from,
+            toName: to,
+          );
+          return _renameResult(result, rootId: rootId);
+        } catch (e) {
+          return Response.internalServerError(
+            body: '$e',
+            headers: {'content-type': 'text/plain; charset=utf-8'},
+          );
+        }
+      };
+
+  Response _renameResult(
+    ({bool ok, String? relativePath, String? error}) result, {
+    required String rootId,
+  }) {
+    if (result.ok) {
+      return Response.ok(
+        jsonEncode({
+          'ok': true,
+          'rootId': rootId,
+          'relativePath': result.relativePath,
+        }),
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+    switch (result.error) {
+      case 'exists':
+        return Response(
+          409,
+          body: jsonEncode({
+            'ok': false,
+            'error': 'exists',
+            'relativePath': result.relativePath,
+          }),
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      case 'not found':
+        return Response.notFound('not found');
+      case 'denied':
+      case 'out of scope':
+        return Response.forbidden(result.error);
+      case 'invalid name':
+      case 'invalid path':
+      case 'parent required':
+        return Response.badRequest(body: result.error);
+      default:
+        return Response(
+          400,
+          body: result.error ?? 'rename failed',
+          headers: {'content-type': 'text/plain; charset=utf-8'},
+        );
+    }
+  }
+}
+
 /// PUT /api/v1/files/upload?name= —— 共享根落盘（默认根四分类 / 换根顶层 / dir=当前目录）。
 class FileUploadHandler {
   static const path = NasApiPaths.filesUpload;

@@ -182,6 +182,85 @@ class ShareReader {
     return (ok: true, relativePath: rel.replaceAll('\\', '/'), error: null);
   }
 
+  /// 同目录重命名文件或文件夹；不覆盖已存在目标。
+  Future<({bool ok, String? relativePath, String? error})> renameEntry({
+    required String rootId,
+    required String parentRelativePath,
+    required String fromName,
+    required String toName,
+  }) async {
+    final root = await _findRoot(rootId);
+    if (root == null || root.revoked || root.kind != StorageRootKind.path) {
+      return (ok: false, relativePath: null, error: 'root unavailable');
+    }
+    final parent = parentRelativePath.replaceAll('\\', '/').trim();
+    if (parent.isNotEmpty && !_isSafeRelative(parent)) {
+      return (ok: false, relativePath: null, error: 'invalid path');
+    }
+    final from = fromName.trim();
+    final to = toName.trim();
+    final nameErr = _validateBareName(from) ?? _validateBareName(to);
+    if (nameErr != null) {
+      return (ok: false, relativePath: null, error: nameErr);
+    }
+    if (from == to) {
+      final rel = parent.isEmpty ? from : '$parent/$from';
+      return (ok: true, relativePath: rel.replaceAll('\\', '/'), error: null);
+    }
+
+    final parentAbs = parent.isEmpty
+        ? p.normalize(root.uriOrPath)
+        : p.normalize(p.join(root.uriOrPath, parent));
+    final canonicalRoot = p.normalize(root.uriOrPath);
+    if (!p.isWithin(canonicalRoot, parentAbs) && parentAbs != canonicalRoot) {
+      return (ok: false, relativePath: null, error: 'out of scope');
+    }
+    final fromAbs = p.normalize(p.join(parentAbs, from));
+    final toAbs = p.normalize(p.join(parentAbs, to));
+    if (!p.isWithin(canonicalRoot, fromAbs) ||
+        !p.isWithin(canonicalRoot, toAbs)) {
+      return (ok: false, relativePath: null, error: 'out of scope');
+    }
+    final fromType = await FileSystemEntity.type(fromAbs, followLinks: false);
+    if (fromType == FileSystemEntityType.notFound) {
+      return (ok: false, relativePath: null, error: 'not found');
+    }
+    final toType = await FileSystemEntity.type(toAbs, followLinks: false);
+    final caseOnly = from.toLowerCase() == to.toLowerCase() && from != to;
+    if (toType != FileSystemEntityType.notFound && !caseOnly) {
+      final rel = parent.isEmpty ? to : '$parent/$to';
+      return (
+        ok: false,
+        relativePath: rel.replaceAll('\\', '/'),
+        error: 'exists',
+      );
+    }
+    try {
+      if (fromType == FileSystemEntityType.directory) {
+        await Directory(fromAbs).rename(toAbs);
+      } else {
+        await File(fromAbs).rename(toAbs);
+      }
+      final rel = parent.isEmpty ? to : '$parent/$to';
+      return (ok: true, relativePath: rel.replaceAll('\\', '/'), error: null);
+    } catch (_) {
+      return (ok: false, relativePath: null, error: 'rename failed');
+    }
+  }
+
+  static String? _validateBareName(String name) {
+    if (name.isEmpty ||
+        name == '.' ||
+        name == '..' ||
+        name.contains('/') ||
+        name.contains('\\') ||
+        name.contains('\x00') ||
+        !_isSafeRelative(name)) {
+      return 'invalid name';
+    }
+    return null;
+  }
+
   Future<StorageRoot?> _findRoot(String rootId) async {
     final current = await _roots.ensureCurrent();
     if (current.id == rootId) return current;

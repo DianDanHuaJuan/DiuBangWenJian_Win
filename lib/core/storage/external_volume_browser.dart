@@ -215,6 +215,77 @@ class ExternalVolumeBrowser {
     }
   }
 
+  /// 同目录重命名文件或文件夹；不覆盖已存在目标。
+  Future<({bool ok, String? relativePath, String? error})> renameEntry({
+    required String volumePath,
+    required String parentRelativePath,
+    required String fromName,
+    required String toName,
+  }) async {
+    final root = normalizePath(volumePath);
+    if (root.isEmpty || !await isVolumeMounted(root)) {
+      return (ok: false, relativePath: null, error: 'volume unavailable');
+    }
+    final parent = AppPaths.portable(parentRelativePath);
+    if (parent.contains('..') ||
+        parent.startsWith('/') ||
+        parent.contains('\x00')) {
+      return (ok: false, relativePath: null, error: 'invalid path');
+    }
+    final from = p.basename(AppPaths.portable(fromName)).trim();
+    final to = p.basename(AppPaths.portable(toName)).trim();
+    if (from.isEmpty ||
+        to.isEmpty ||
+        from == '.' ||
+        from == '..' ||
+        to == '.' ||
+        to == '..' ||
+        from.contains('\x00') ||
+        to.contains('\x00')) {
+      return (ok: false, relativePath: null, error: 'invalid name');
+    }
+    if (from == to) {
+      final rel =
+          parent.isEmpty ? from : AppPaths.joinPortable(parent, from);
+      return (ok: true, relativePath: rel, error: null);
+    }
+    final parentPortable =
+        parent.isEmpty ? root : AppPaths.joinPortable(root, parent);
+    if (!AppPaths.isWithinPortable(root, parentPortable) &&
+        parentPortable != root) {
+      return (ok: false, relativePath: null, error: 'out of scope');
+    }
+    final fromPortable = AppPaths.joinPortable(parentPortable, from);
+    final toPortable = AppPaths.joinPortable(parentPortable, to);
+    if (!AppPaths.isWithinPortable(root, fromPortable) ||
+        !AppPaths.isWithinPortable(root, toPortable)) {
+      return (ok: false, relativePath: null, error: 'out of scope');
+    }
+    final fromAbs = AppPaths.native(fromPortable);
+    final toAbs = AppPaths.native(toPortable);
+    final fromType = await FileSystemEntity.type(fromAbs, followLinks: false);
+    if (fromType == FileSystemEntityType.notFound) {
+      return (ok: false, relativePath: null, error: 'not found');
+    }
+    final toType = await FileSystemEntity.type(toAbs, followLinks: false);
+    final caseOnly = from.toLowerCase() == to.toLowerCase() && from != to;
+    if (toType != FileSystemEntityType.notFound && !caseOnly) {
+      final rel = parent.isEmpty ? to : AppPaths.joinPortable(parent, to);
+      return (ok: false, relativePath: rel, error: 'exists');
+    }
+    try {
+      if (fromType == FileSystemEntityType.directory) {
+        await Directory(fromAbs).rename(toAbs);
+      } else {
+        await File(fromAbs).rename(toAbs);
+      }
+      final rel = parent.isEmpty ? to : AppPaths.joinPortable(parent, to);
+      return (ok: true, relativePath: rel, error: null);
+    } catch (_) {
+      return (ok: false, relativePath: null, error: 'rename failed');
+    }
+  }
+
   /// 把文件写入卷内某个目录。重名时在主文件名后加序号。不扫进系统相册。
   Future<String?> writeFile({
     required String volumePath,

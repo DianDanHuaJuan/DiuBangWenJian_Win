@@ -123,6 +123,14 @@ void mountNasHostRoutes({
     ).handler,
   );
   router.post(
+    RenameHandler.path,
+    RenameHandler(
+      shareReader: shareReader,
+      resolver: sharePathResolver,
+      shareScope: shareScope,
+    ).handler,
+  );
+  router.post(
     BackupPreflightHandler.path,
     BackupPreflightHandler(
       freeBytesForCurrentRoot: () async {

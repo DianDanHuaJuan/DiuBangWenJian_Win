@@ -229,7 +229,7 @@ class _OverviewPairMenuButtonState extends State<_OverviewPairMenuButton> {
                           ),
                           _menuItem(
                             icon: Icons.lan_outlined,
-                            label: '异地组网添加',
+                            label: '手动添加',
                             onTap: () {
                               _dismiss();
                               unawaited(pairByRemoteLan(context));
@@ -1386,7 +1386,7 @@ class _PartnerDetailBody extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                '用于异地组网后对方虚拟 IP 变更。只改地址，不重新配对。',
+                '用于对方 IP 变更后更新拨号地址。只改地址，不重新配对。',
                 style: TextStyle(fontSize: 12.5, color: Color(0xFF6E6B64)),
               ),
               const SizedBox(height: 14),
@@ -1395,7 +1395,7 @@ class _PartnerDetailBody extends StatelessWidget {
                 autofocus: true,
                 decoration: const InputDecoration(
                   labelText: 'IP 地址',
-                  hintText: '虚拟局域网或局域网 IP',
+                  hintText: '局域网或虚拟网 IP',
                   border: OutlineInputBorder(),
                   isDense: true,
                 ),

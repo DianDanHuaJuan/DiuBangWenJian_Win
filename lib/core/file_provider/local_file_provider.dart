@@ -86,5 +86,31 @@ class LocalFileProvider implements FileProvider {
     return result.relativePath;
   }
 
+  @override
+  Future<String?> rename({
+    required String rootId,
+    required String path,
+    required String from,
+    required String to,
+  }) async {
+    var id = rootId.trim();
+    if (id == 'fs' || id.isEmpty) {
+      id = (await _roots.ensureCurrent()).id;
+    }
+    final result = await _reader.renameEntry(
+      rootId: id,
+      parentRelativePath: path,
+      fromName: from,
+      toName: to,
+    );
+    if (!result.ok) {
+      if (result.error == 'exists') {
+        throw StateError('exists');
+      }
+      return null;
+    }
+    return result.relativePath;
+  }
+
   Future<StorageRoot> ensureCurrent() => _roots.ensureCurrent();
 }

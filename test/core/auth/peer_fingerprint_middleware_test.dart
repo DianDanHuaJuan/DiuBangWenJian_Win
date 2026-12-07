@@ -127,6 +127,34 @@ void main() {
       expect(await response.readAsString(), testFingerprint);
     });
 
+    test('已认证请求触发 onAuthenticated（任意路径，不限 /ping）', () async {
+      Peer? seen;
+      final middleware = peerFingerprintMiddleware(
+        peerLookup: (fingerprint) async => trustedPeers[fingerprint],
+        onAuthenticated: (peer, _) => seen = peer,
+      );
+      final app = const Pipeline()
+          .addMiddleware(middleware)
+          .addHandler((_) async => Response.ok('ok'));
+      final response = await app(buildRequest(path: '/api/v1/files/list'));
+      expect(response.statusCode, 200);
+      expect(seen?.fingerprint, testFingerprint);
+    });
+
+    test('认证失败不触发 onAuthenticated', () async {
+      var called = false;
+      final middleware = peerFingerprintMiddleware(
+        peerLookup: (fingerprint) async => trustedPeers[fingerprint],
+        onAuthenticated: (_, _) => called = true,
+      );
+      final app = const Pipeline()
+          .addMiddleware(middleware)
+          .addHandler((_) async => Response.ok('ok'));
+      final response = await app(buildRequest(secret: null));
+      expect(response.statusCode, 401);
+      expect(called, isFalse);
+    });
+
     test('删行即吊销：表移除后原有效 Bearer → 401', () async {
       trustedPeers.remove(testFingerprint);
       final response = await buildApp()(buildRequest());

@@ -58,6 +58,7 @@ dependencies:
 
   # Device info
   device_info_plus: ^12.0.0
+  package_info_plus: ^9.0.0
   stream_channel: ^2.1.4
 
   # Windows desktop shell
@@ -80,6 +81,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/ffmpeg.exe
+    - assets/tip/wechat_reward_qr.jpg
     # 托盘 / 热重载：与 windows/runner/resources/app_icon.ico 同图
     - windows/runner/resources/app_icon.ico
   fonts:

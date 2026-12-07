@@ -44,6 +44,7 @@ class BackupRemoteClient {
     required String peerFingerprint,
     required BackupCategory category,
     required String fileName,
+    required int sizeBytes,
   }) async {
     final response = await _api.post(
       peerFingerprint,
@@ -51,6 +52,7 @@ class BackupRemoteClient {
       body: {
         'category': category.apiName,
         'fileName': fileName,
+        'sizeBytes': sizeBytes,
       },
     );
     if (response == null || response.statusCode != 200) return false;

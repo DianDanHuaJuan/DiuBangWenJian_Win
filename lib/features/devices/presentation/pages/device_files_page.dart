@@ -196,11 +196,17 @@ class _DeviceFilesView extends StatelessWidget {
                                 ],
                               ),
                             ),
+                            // 目录树：工具行 + 面包屑；媒体墙有子路径时才出面包屑。
                             if (state.isDirectoryTree)
-                              _DirectoryTreeToolRow(state: state)
-                            else ...[
-                              if (state.breadcrumbSegments.isNotEmpty)
-                                _BreadcrumbBar(state: state),
+                              _DirectoryTreeToolRow(state: state),
+                            if (state.isDirectoryTree &&
+                                state.treeAnchor !=
+                                    DirectoryTreeAnchor.volumePicker)
+                              _BreadcrumbBar(state: state)
+                            else if (!state.isDirectoryTree &&
+                                state.breadcrumbSegments.isNotEmpty)
+                              _BreadcrumbBar(state: state),
+                            if (!state.isDirectoryTree)
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   24,
@@ -210,7 +216,6 @@ class _DeviceFilesView extends StatelessWidget {
                                 ),
                                 child: const _CategoryFilterBar(),
                               ),
-                            ],
                             if (state.selectionMode && !state.isDirectoryTree)
                               _SelectionCountStrip(count: state.selected.length),
                             if (cubit.isSelf &&
@@ -1092,18 +1097,26 @@ class _BreadcrumbBar extends StatelessWidget {
     final cubit = context.read<DeviceFilesCubit>();
     final scheme = Theme.of(context).colorScheme;
     final segments = state.breadcrumbSegments;
+    final rootLabel = state.rootDisplayName.trim().isEmpty
+        ? (state.treeAnchor == DirectoryTreeAnchor.shareRoot ? '共享根' : '存储')
+        : state.rootDisplayName.trim();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+      padding: EdgeInsets.fromLTRB(
+        state.isDirectoryTree ? 16 : 24,
+        0,
+        state.isDirectoryTree ? 16 : 24,
+        state.isDirectoryTree ? 8 : 4,
+      ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
             InkWell(
-              onTap: () => cubit.goBreadcrumb(-1),
+              onTap: segments.isEmpty ? null : () => cubit.goBreadcrumb(-1),
               child: Text(
-                '根目录',
+                rootLabel,
                 style: TextStyle(
-                  color: scheme.primary,
+                  color: segments.isEmpty ? scheme.onSurface : scheme.primary,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -1790,6 +1803,26 @@ Future<void> _showPeerFileActions(
                   ),
                 ),
                 const SizedBox(height: 8),
+                if (cubit.state.isDirectoryTree) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.of(dialogContext).pop();
+                        unawaited(_promptRenameEntry(context, entry));
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF3D8A5A),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text('重命名'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -1833,6 +1866,30 @@ Future<void> _showPeerFileActions(
       );
     },
   );
+}
+
+Future<void> _promptRenameEntry(BuildContext context, FileEntry entry) async {
+  final cubit = context.read<DeviceFilesCubit>();
+  final name = await AppDialog.prompt(
+    context,
+    title: '重命名',
+    initial: entry.name,
+    hint: entry.isDirectory ? '文件夹名称' : '文件名称',
+    okLabel: '保存',
+    selectBeforeExtension: !entry.isDirectory,
+  );
+  if (name == null || name.trim().isEmpty) return;
+  if (name.trim() == entry.name) return;
+  final ok = await cubit.renameEntry(entry, name);
+  if (!context.mounted) return;
+  if (!ok) {
+    final err = cubit.state.error;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(err ?? '重命名失败')),
+      );
+  }
 }
 
 IconData _peerActionIcon(FileEntry entry) {
@@ -1926,6 +1983,12 @@ class _DirectoryTreeSelectionBar extends StatelessWidget {
                       ? null
                       : () => cubit.downloadSelected(),
                   child: const Text('下载'),
+                ),
+              if (count == 1)
+                TextButton(
+                  onPressed: () =>
+                      unawaited(_promptRenameEntry(context, selected.first)),
+                  child: const Text('重命名'),
                 ),
               TextButton(
                 onPressed: count == 0

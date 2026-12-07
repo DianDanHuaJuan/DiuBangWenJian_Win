@@ -320,6 +320,7 @@ class BackupEngine extends ChangeNotifier {
           peerFingerprint: run.peerFingerprint,
           category: item.category,
           fileName: item.displayName,
+          sizeBytes: item.sizeBytes,
         );
         if (_cancelRequested) break;
         if (exists) {

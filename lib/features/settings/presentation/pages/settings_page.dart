@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../app/di/service_locator.dart';
 import '../../../../app/ui/app_dialog.dart';
@@ -17,6 +19,7 @@ import '../../../../core/storage/storage_root_store.dart';
 import '../../../backup/presentation/pages/backup_page.dart';
 import '../../../common/widgets/section_header.dart';
 import '../../../common/widgets/settings_entry_tile.dart';
+import '../widgets/settings_extra_entry.dart';
 import 'device_identity_page.dart';
 
 enum _SettingsSection {
@@ -25,11 +28,15 @@ enum _SettingsSection {
   backup,
   launchAtStartup,
   about,
+  tip,
 }
 
 /// 设置页（Tab2）：左侧选项 + 右侧详情。
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  static const _openSourceUrl =
+      'https://github.com/DianDanHuaJuan/HaiLiMaoFiles';
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -141,6 +148,13 @@ class _SettingsPageState extends State<SettingsPage> {
                             selected: _section == _SettingsSection.about,
                             onTap: () => _select(_SettingsSection.about),
                           ),
+                          if (kEnableSettingsExtraEntry)
+                            SettingsEntryTile(
+                              icon: Icons.favorite_outline,
+                              title: '赞赏作者',
+                              selected: _section == _SettingsSection.tip,
+                              onTap: () => _select(_SettingsSection.tip),
+                            ),
                         ],
                       );
                     },
@@ -248,15 +262,75 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         );
       case _SettingsSection.about:
-        return const ColoredBox(
-          color: Color(0xFFFCFBF9),
-          child: Center(
-            child: Text(
-              '关于页建设中',
-              style: TextStyle(fontSize: 14, color: Color(0xFF8B867C)),
-            ),
+        return ColoredBox(
+          color: const Color(0xFFFCFBF9),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+            children: [
+              const SectionHeader(title: '关于'),
+              const SizedBox(height: 20),
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                  child: FutureBuilder<PackageInfo>(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (context, snapshot) {
+                      final versionLabel = snapshot.data?.version ?? '读取中…';
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '本软件(海狸猫文件)为免费，开源作品，开源地址如下：',
+                            style: TextStyle(fontSize: 15, height: 1.4),
+                          ),
+                          const SizedBox(height: 10),
+                          const SelectableText(
+                            SettingsPage._openSourceUrl,
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.35,
+                              color: Color(0xFF1A5FAD),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            '当前版本：$versionLabel',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton(
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                  const ClipboardData(
+                                    text: SettingsPage._openSourceUrl,
+                                  ),
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('已复制开源地址')),
+                                );
+                              },
+                              child: const Text('复制链接'),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
           ),
         );
+      case _SettingsSection.tip:
+        return const SettingsExtraDetail();
     }
   }
 }

@@ -56,7 +56,7 @@ class BackupPreflightHandler {
       };
 }
 
-/// POST /api/v1/backup/exists  { category, fileName }
+/// POST /api/v1/backup/exists  { category, fileName, sizeBytes? }
 class BackupExistsHandler {
   static const path = NasApiPaths.backupExists;
 
@@ -82,9 +82,12 @@ class BackupExistsHandler {
             fileName.contains('/')) {
           return Response.badRequest(body: 'category and fileName required');
         }
+        final sizeRaw = body['sizeBytes'];
+        final sizeBytes = sizeRaw is num ? sizeRaw.toInt() : null;
         final result = await receive.exists(
           category: category,
           fileName: p.basename(fileName),
+          sizeBytes: sizeBytes,
         );
         return Response.ok(
           jsonEncode({

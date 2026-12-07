@@ -20,7 +20,7 @@ Future<void> pairByPassword(BuildContext context) async {
   await _completePasswordPairing(context, choice);
 }
 
-/// 右上角「异地组网添加」：手填对方虚拟局域网 IP + 连接码。
+/// 右上角「手动添加」：手填对端 IP + 连接码（与本地配对同一套凭证）。
 Future<void> pairByRemoteLan(BuildContext context) async {
   final choice = await showDialog<_PasswordTarget>(
     context: context,
@@ -297,7 +297,7 @@ class _OverviewPasswordDialogState extends State<_OverviewPasswordDialog> {
   }
 }
 
-/// 异地组网：手填虚拟局域网 IP + 连接码（与「密码连接」同一套配对协议）。
+/// 手动添加：手填对端 IP + 连接码（与「密码连接」同一套配对协议）。
 class _RemoteLanPairDialog extends StatefulWidget {
   const _RemoteLanPairDialog();
 
@@ -362,7 +362,7 @@ class _RemoteLanPairDialogState extends State<_RemoteLanPairDialog> {
     await Clipboard.setData(ClipboardData(text: _localDial));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已复制本机对外地址')),
+      const SnackBar(content: Text('已复制本机IP地址')),
     );
   }
 
@@ -370,7 +370,7 @@ class _RemoteLanPairDialogState extends State<_RemoteLanPairDialog> {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return AlertDialog(
-      title: const Text('异地组网添加'),
+      title: const Text('手动添加'),
       content: SizedBox(
         width: 340,
         child: SingleChildScrollView(
@@ -378,25 +378,7 @@ class _RemoteLanPairDialogState extends State<_RemoteLanPairDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF5F4F1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  '适用于 Tailscale、ZeroTier、WireGuard、蒲公英等虚拟局域网。'
-                  '请先确保两边组网客户端已连通，再填写对方在该虚拟网中的 IP。'
-                  '配对仍使用对方「连接码」中的配对密码；成功后自动记住设备，无需再输密码。',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.45,
-                    color: Color(0xFF6E6B64),
-                  ),
-                ),
-              ),
               if (_localDial.isNotEmpty) ...[
-                const SizedBox(height: 12),
                 Material(
                   color: Colors.white,
                   shape: RoundedRectangleBorder(
@@ -415,7 +397,7 @@ class _RemoteLanPairDialogState extends State<_RemoteLanPairDialog> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  '本机当前对外地址（点按复制）',
+                                  '本机IP地址',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF8B867C),
@@ -443,11 +425,6 @@ class _RemoteLanPairDialogState extends State<_RemoteLanPairDialog> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  '请在概览确认本机 IP 已选成虚拟网地址，再给对方使用。',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF8B867C)),
-                ),
               ],
               const SizedBox(height: 14),
               TextField(
@@ -457,8 +434,8 @@ class _RemoteLanPairDialogState extends State<_RemoteLanPairDialog> {
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   isDense: true,
-                  labelText: '对方虚拟局域网 IP',
-                  hintText: '如 100.x.x.x 或 172.16.x.x',
+                  labelText: '对端IP地址',
+                  hintText: '如 192.168.1.20',
                   border: OutlineInputBorder(),
                 ),
               ),

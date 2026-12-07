@@ -260,6 +260,38 @@ class RemotePeerFileProvider implements FileProvider {
         (path.isEmpty ? name : '$path/$name');
   }
 
+  @override
+  Future<String?> rename({
+    required String rootId,
+    required String path,
+    required String from,
+    required String to,
+  }) async {
+    final response = await _api.post(
+      peerFingerprint,
+      NasApiPaths.filesRename,
+      body: {
+        'rootId': rootId,
+        'path': path,
+        'from': from,
+        'to': to,
+      },
+    );
+    if (response == null) {
+      throw Exception('对端不可达或连接超时');
+    }
+    _throwIfPeerLimit(response.statusCode, response.data);
+    if (response.statusCode == 409) {
+      throw StateError('exists');
+    }
+    if (response.statusCode != 200) {
+      throw Exception('重命名失败 HTTP ${response.statusCode}');
+    }
+    final map = _asMap(response.data);
+    return map['relativePath'] as String? ??
+        (path.isEmpty ? to : '$path/$to');
+  }
+
   void _throwIfPeerLimit(int statusCode, Object? data) {
     if (statusCode != 503) return;
     try {

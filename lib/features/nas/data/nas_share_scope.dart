@@ -241,6 +241,72 @@ class NasShareScope {
     return (ok: true, relativePath: rel, error: null);
   }
 
+  /// 自定义共享槽位下同目录重命名。
+  Future<({bool ok, String? relativePath, String? error})> renameEntry({
+    required String parentRelativePath,
+    required String fromName,
+    required String toName,
+  }) async {
+    if (!isCustom) {
+      return (ok: false, relativePath: null, error: 'not custom scope');
+    }
+    final from = fromName.trim();
+    final to = toName.trim();
+    if (from.isEmpty ||
+        to.isEmpty ||
+        from == '.' ||
+        from == '..' ||
+        to == '.' ||
+        to == '..' ||
+        from.contains('/') ||
+        from.contains('\\') ||
+        to.contains('/') ||
+        to.contains('\\') ||
+        from.contains('\x00') ||
+        to.contains('\x00')) {
+      return (ok: false, relativePath: null, error: 'invalid name');
+    }
+    final parent = parentRelativePath.replaceAll('\\', '/').trim();
+    if (parent.isEmpty) {
+      return (ok: false, relativePath: null, error: 'parent required');
+    }
+    final parsed = _parseSlot(parent);
+    if (parsed == null) {
+      return (ok: false, relativePath: null, error: 'invalid path');
+    }
+    if (from == to) {
+      return (ok: true, relativePath: '$parent/$from', error: null);
+    }
+    final absParent = absoluteFor(parent);
+    if (absParent == null || !allows(absParent)) {
+      return (ok: false, relativePath: null, error: 'denied');
+    }
+    final fromAbs = p.normalize(p.join(absParent, from));
+    final toAbs = p.normalize(p.join(absParent, to));
+    if (!allows(fromAbs) || !allows(toAbs)) {
+      return (ok: false, relativePath: null, error: 'denied');
+    }
+    final fromType = await FileSystemEntity.type(fromAbs, followLinks: false);
+    if (fromType == FileSystemEntityType.notFound) {
+      return (ok: false, relativePath: null, error: 'not found');
+    }
+    final toType = await FileSystemEntity.type(toAbs, followLinks: false);
+    final caseOnly = from.toLowerCase() == to.toLowerCase() && from != to;
+    if (toType != FileSystemEntityType.notFound && !caseOnly) {
+      return (ok: false, relativePath: '$parent/$to', error: 'exists');
+    }
+    try {
+      if (fromType == FileSystemEntityType.directory) {
+        await Directory(fromAbs).rename(toAbs);
+      } else {
+        await File(fromAbs).rename(toAbs);
+      }
+      return (ok: true, relativePath: '$parent/$to', error: null);
+    } catch (_) {
+      return (ok: false, relativePath: null, error: 'rename failed');
+    }
+  }
+
   Future<void> _save(List<String> paths) async {
     await _store.setString(modeKey, _custom);
     await _store.setString(foldersKey, jsonEncode(paths));

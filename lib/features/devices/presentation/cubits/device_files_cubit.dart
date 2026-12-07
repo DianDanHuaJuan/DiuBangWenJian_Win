@@ -1355,6 +1355,82 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
     }
   }
 
+  /// 目录树同目录重命名（文件或文件夹）。
+  Future<bool> renameEntry(FileEntry entry, String newName) async {
+    if (!state.isDirectoryTree) return false;
+    if (state.treeAnchor == DirectoryTreeAnchor.volumePicker) return false;
+    if (entry.rootId == 'library') return false;
+    final to = newName.trim();
+    if (to.isEmpty || to.contains('/') || to.contains('\\')) return false;
+    final rel = entry.relativePath.replaceAll('\\', '/');
+    if (rel.isEmpty) return false;
+    final slash = rel.lastIndexOf('/');
+    final parent = slash < 0 ? '' : rel.substring(0, slash);
+    final from = slash < 0 ? rel : rel.substring(slash + 1);
+    if (from.isEmpty) return false;
+    if (from == to) return true;
+
+    emit(state.copyWith(busy: true, clearError: true));
+    try {
+      final rootId = entry.rootId.isNotEmpty
+          ? entry.rootId
+          : (state.rootId.isNotEmpty
+              ? state.rootId
+              : (state.treeAnchor == DirectoryTreeAnchor.volume &&
+                      state.externalVolumePath != null
+                  ? _externalBrowser.rootIdFor(state.externalVolumePath!)
+                  : 'fs'));
+      if (isSelf && rootId.startsWith(ExternalVolumeBrowser.rootIdPrefix)) {
+        final vol = _externalBrowser.volumePathFromRootId(rootId) ??
+            state.externalVolumePath;
+        if (vol == null) {
+          emit(state.copyWith(busy: false, error: '卷不可用'));
+          return false;
+        }
+        final result = await _externalBrowser.renameEntry(
+          volumePath: vol,
+          parentRelativePath: parent,
+          fromName: from,
+          toName: to,
+        );
+        emit(state.copyWith(busy: false));
+        if (!result.ok) {
+          emit(state.copyWith(
+            error: result.error == 'exists'
+                ? '同名已存在'
+                : (result.error ?? '重命名失败'),
+          ));
+          return false;
+        }
+        emit(state.copyWith(selectionMode: false, selected: {}));
+        await refresh();
+        return true;
+      }
+      final renamed = await _provider.rename(
+        rootId: rootId,
+        path: parent,
+        from: from,
+        to: to,
+      );
+      emit(state.copyWith(busy: false, selectionMode: false, selected: {}));
+      if (renamed == null) {
+        emit(state.copyWith(error: '重命名失败'));
+        return false;
+      }
+      await refresh();
+      return true;
+    } on StateError catch (e) {
+      emit(state.copyWith(
+        busy: false,
+        error: e.message == 'exists' ? '同名已存在' : '$e',
+      ));
+      return false;
+    } catch (e) {
+      emit(state.copyWith(busy: false, error: '$e'));
+      return false;
+    }
+  }
+
   /// 目录树当前 cwd 下新建文件夹。
   Future<bool> createFolder(String name) async {
     if (!state.isDirectoryTree) return false;

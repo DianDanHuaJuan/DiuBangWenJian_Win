@@ -26,4 +26,13 @@ abstract class FileProvider {
     required String path,
     required String name,
   });
+
+  /// 同目录重命名；[from]/[to] 仅为文件名。成功返回新相对路径。
+  /// 同名已存在抛 [StateError](`exists`)。
+  Future<String?> rename({
+    required String rootId,
+    required String path,
+    required String from,
+    required String to,
+  });
 }

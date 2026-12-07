@@ -51,8 +51,17 @@ abstract final class AppDialog {
     String hint = '',
     String cancelLabel = '取消',
     String okLabel = '保存',
+    /// 为 true 时默认选中主文件名（光标停在最后一个 `.` 之前），不选中后缀。
+    bool selectBeforeExtension = false,
   }) {
-    final controller = TextEditingController(text: initial ?? '');
+    final text = initial ?? '';
+    final controller = TextEditingController(text: text);
+    if (selectBeforeExtension && text.isNotEmpty) {
+      final dot = text.lastIndexOf('.');
+      // `a.b` → 选中 `a`；无后缀或 `.hidden` → 全选。
+      final end = (dot > 0) ? dot : text.length;
+      controller.selection = TextSelection(baseOffset: 0, extentOffset: end);
+    }
     return showDialog<String>(
       context: context,
       useRootNavigator: true,
