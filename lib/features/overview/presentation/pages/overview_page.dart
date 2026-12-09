@@ -215,6 +215,27 @@ class _OverviewPairMenuButtonState extends State<_OverviewPairMenuButton> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _menuItem(
+                            icon: Icons.qr_code_2_outlined,
+                            label: '连接码',
+                            onTap: () {
+                              _dismiss();
+                              unawaited(
+                                showPairingSheet(
+                                  context,
+                                  preferredMode: PairingSheetMode.qrShow,
+                                  anchorKey: widget.partnerCardKey,
+                                  anchorHeightFactor: 2 / 3,
+                                  compactText: true,
+                                ),
+                              );
+                            },
+                          ),
+                          const Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: _dividerColor,
+                          ),
+                          _menuItem(
                             icon: Icons.lock_outline_rounded,
                             label: '密码连接',
                             onTap: () {
@@ -233,27 +254,6 @@ class _OverviewPairMenuButtonState extends State<_OverviewPairMenuButton> {
                             onTap: () {
                               _dismiss();
                               unawaited(pairByRemoteLan(context));
-                            },
-                          ),
-                          const Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: _dividerColor,
-                          ),
-                          _menuItem(
-                            icon: Icons.qr_code_2_outlined,
-                            label: '连接码',
-                            onTap: () {
-                              _dismiss();
-                              unawaited(
-                                showPairingSheet(
-                                  context,
-                                  preferredMode: PairingSheetMode.qrShow,
-                                  anchorKey: widget.partnerCardKey,
-                                  anchorHeightFactor: 2 / 3,
-                                  compactText: true,
-                                ),
-                              );
                             },
                           ),
                         ],
@@ -1357,7 +1357,7 @@ class _PartnerDeviceTile extends StatelessWidget {
   }
 }
 
-/// 伙伴详情：拨号地址离线也展示，并可手动修改（异地组网换 IP）。
+/// 伙伴详情：按连接态裁剪字段；电量/环图仅「已连接」展示。
 class _PartnerDetailBody extends StatelessWidget {
   const _PartnerDetailBody({
     required this.peer,
@@ -1369,84 +1369,6 @@ class _PartnerDetailBody extends StatelessWidget {
   final OnlinePeer? online;
   final _PartnerLinkState linkState;
 
-  Future<void> _editDialAddress(BuildContext context) async {
-    final current = PeerAddress.tryParse(
-      online?.address ?? peer.lastSeenAddress,
-    );
-    final hostController = TextEditingController(text: current?.host ?? '');
-    final portController = TextEditingController(
-      text: '${current?.port ?? serviceLocator.hostPort}',
-    );
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('修改拨号地址'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                '用于对方 IP 变更后更新拨号地址。只改地址，不重新配对。',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF6E6B64)),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: hostController,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'IP 地址',
-                  hintText: '局域网或虚拟网 IP',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: portController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: '端口',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('保存'),
-            ),
-          ],
-        );
-      },
-    );
-    final host = hostController.text.trim();
-    final port = int.tryParse(portController.text.trim());
-    hostController.dispose();
-    portController.dispose();
-    if (ok != true || !context.mounted) return;
-    if (host.isEmpty || port == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请填写有效的 IP 与端口')),
-      );
-      return;
-    }
-    final saved = await serviceLocator.updatePeerDialAddress(
-      fingerprint: peer.fingerprint,
-      host: host,
-      port: port,
-    );
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(saved ? '已更新拨号地址' : '更新失败')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final brand = peer.brand.trim().isNotEmpty
@@ -1457,8 +1379,8 @@ class _PartnerDetailBody extends StatelessWidget {
     final model = peer.model.trim().isEmpty ? '—' : peer.model.trim();
     final address = online?.address ?? peer.lastSeenAddress;
     final parsed = PeerAddress.tryParse(address);
-    final dialLabel = parsed != null
-        ? parsed.formatted
+    final ipLabel = parsed != null
+        ? parsed.host
         : (address != null && address.isNotEmpty ? address : '未记录');
     final nasLabel = online == null
         ? '未知'
@@ -1482,25 +1404,10 @@ class _PartnerDetailBody extends StatelessWidget {
           value: model,
         ),
         const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _InfoDisplayRow(
-                icon: Icons.lan_outlined,
-                label: '拨号地址',
-                value: dialLabel,
-              ),
-            ),
-            TextButton(
-              onPressed: () => unawaited(_editDialAddress(context)),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              child: const Text('修改'),
-            ),
-          ],
+        _InfoDisplayRow(
+          icon: Icons.lan_outlined,
+          label: 'IP地址',
+          value: ipLabel,
         ),
         if (showNas) ...[
           const SizedBox(height: 14),

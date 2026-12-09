@@ -6,10 +6,9 @@
 |----|-----|
 | 产品名 | 海狸猫文件 |
 | Android applicationId（对照） | `com.hailimaofiles` |
-| 版本 | 见 `pubspec.yaml`（2.0.0） |
+| 版本 | 见 `pubspec.yaml` |
 | 默认共享目录 | 与 Android 对齐：`HaiLiMaoFiles` |
-
-品牌字典与 **密钥待办**：[docs/品牌与包名字典.md](docs/品牌与包名字典.md)。
+| 公开源码 | [HaiLiMaoFiles_Windows](https://github.com/DianDanHuaJuan/HaiLiMaoFiles_Windows) |
 
 ## 许可证
 
@@ -19,4 +18,7 @@
 
 ## Windows 构建
 
-见 `packaging/windows/README.md` 与 `build_installer.ps1`。产物示例：`HaiLiMaoFiles-Setup-2.0.0.exe`。
+见 [`packaging/windows/README.md`](packaging/windows/README.md) 与 `packaging/windows/build_installer.ps1`。  
+产物示例：`HaiLiMaoFiles-Setup-<version>.exe`。
+
+本地 ffmpeg 请放在 `assets/ffmpeg.exe`（勿依赖 bootstrap 自动下载覆盖）。签名密钥、品牌待办等内部备忘仅在私有仓维护，不会进入公开仓。

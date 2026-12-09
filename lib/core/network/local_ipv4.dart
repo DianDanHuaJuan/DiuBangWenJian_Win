@@ -13,14 +13,12 @@ class LocalIpv4Candidate {
   String get label => '$address（$interfaceName）';
 }
 
-/// 虚拟网卡 / TUN / 基准地址段：不作为二维码与组播的**默认**出口。
+/// 非首选网卡 / 基准地址段：不作为二维码与组播的**默认**出口。
 ///
-/// 仍会出现在候选列表中，用户可手动选为对外地址（异地组网：Tailscale /
-/// ZeroTier / WireGuard / 蒲公英等）。仅影响无偏好时的自动排序。
+/// 仍会出现在候选列表中，用户可手动选为对外地址。仅影响无偏好时的自动排序。
 bool isDeprioritizedLanCandidate(LocalIpv4Candidate candidate) {
   final name = candidate.interfaceName.toLowerCase();
-  // 不把 tailscale / zerotier / wireguard / oray 当噪音：用户可能要手选它们。
-  const virtualHints = [
+  const lowPriorityHints = [
     'vethernet',
     'hyper-v',
     'wsl',
@@ -32,22 +30,15 @@ bool isDeprioritizedLanCandidate(LocalIpv4Candidate candidate) {
     'clash',
     'bluetooth',
     'loopback',
+    'tun',
+    'tap',
+    'vpn',
   ];
-  if (virtualHints.any(name.contains)) return true;
-  // 泛化 tun/tap/vpn 容易误伤 WireGuard/Tailscale，仅压低无明确组网名的接口。
-  if ((name.contains('tun') || name.contains('tap') || name.contains('vpn')) &&
-      !(name.contains('tailscale') ||
-          name.contains('zerotier') ||
-          name.contains('wireguard') ||
-          name.contains('wg') ||
-          name.contains('oray') ||
-          name.contains('pgy'))) {
-    return true;
-  }
+  if (lowPriorityHints.any(name.contains)) return true;
   return _isBenchmarkRange(candidate.address);
 }
 
-/// 真实局域网优先（192.168 / 10 / 172.16），虚拟网卡与 198.18/15 垫底。
+/// 真实局域网优先（192.168 / 10 / 172.16），其余候选垫底。
 List<LocalIpv4Candidate> rankLocalIpv4Candidates(
   List<LocalIpv4Candidate> candidates,
 ) {
@@ -82,8 +73,7 @@ bool _isBenchmarkRange(String ip) {
 
 /// 枚举本机非回环 IPv4，供二维码 / announce / UI 选择。
 ///
-/// **不**按「是否经典私网」过滤：`100.64/10` 等 Overlay 地址一律保留。
-/// 返回顺序：真实局域网优先，其它虚拟网卡在后（手选偏好仍最优先）。
+/// 不按地址段硬过滤；返回顺序：真实局域网优先，其它候选在后（手选偏好仍最优先）。
 Future<List<LocalIpv4Candidate>> listLocalIpv4Candidates() async {
   final result = <LocalIpv4Candidate>[];
   final seen = <String>{};

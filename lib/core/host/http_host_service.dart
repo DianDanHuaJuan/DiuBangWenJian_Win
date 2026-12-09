@@ -35,7 +35,7 @@ class HttpHostService {
   /// 认证等中间件（log 恒在最前，doc/01 §五：宿主负责中间件管道）。
   final List<Middleware> middlewares;
 
-  /// Windows：绑到选定局域网地址，避免 TUN/虚拟网卡抢走回包。
+  /// Windows：绑到选定局域网地址，避免非目标网卡抢走回包。
   /// 空则 `0.0.0.0`。
   final InternetAddress? Function()? bindAddress;
 

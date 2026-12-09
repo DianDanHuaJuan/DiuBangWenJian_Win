@@ -36,7 +36,7 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   static const _openSourceUrl =
-      'https://github.com/DianDanHuaJuan/HaiLiMaoFiles';
+      'https://github.com/DianDanHuaJuan/HaiLiMaoFiles_Windows';
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();

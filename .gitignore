@@ -63,7 +63,12 @@ windows/.dart_tool/
 /installer/
 /packaging/windows/output/
 
-# 签名密钥（见 docs/品牌与包名字典.md）
+# 签名密钥（细节见私有仓 docs/；docs 跟踪私有仓，公开同步时剥离）
 *.jks
 *.keystore
 *.p12
+*.pem
+
+# 公开仓发版操作指南：仅本机/私有维护用，勿进公开仓
+# 若需备份到私有远程：git add -f 公开仓发版操作指南.md
+公开仓发版操作指南.md
