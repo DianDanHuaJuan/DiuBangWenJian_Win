@@ -5,6 +5,9 @@ class RoutePaths {
   static const devices = '/devices'; // Tab1 列表级
   static const devicesSelfFiles =
       '/devices/self/files'; // Tab1 子路由（本机卡；self 为保留字）
+  /// 本机文件页并直接进入目录树共享根（设置页打开当前存储位置）。
+  static const devicesSelfFilesDirectoryTree =
+      '/devices/self/files?dirTree=1';
   static const deviceChat = '/devices/:peerId/chat'; // chat 子页
   static const deviceFiles = '/devices/:peerId/files'; // files 子页
   static const settings = '/settings'; // Tab2

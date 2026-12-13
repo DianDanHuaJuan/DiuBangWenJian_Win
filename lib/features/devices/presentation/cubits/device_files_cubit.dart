@@ -192,6 +192,7 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
     required this.isSelf,
     this.peerId,
     this.peerTitle,
+    this.initialDirectoryTree = false,
   }) : super(const DeviceFilesState());
 
   static const pageSize = 120;
@@ -199,6 +200,9 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
   final bool isSelf;
   final String? peerId;
   final String? peerTitle;
+
+  /// 启动时切入目录树并停在当前共享根（设置页「打开当前存储位置」）。
+  final bool initialDirectoryTree;
 
   late final FileProvider _provider;
   List<StorageRoot> _localRoots = const [];
@@ -345,6 +349,10 @@ class DeviceFilesCubit extends Cubit<DeviceFilesState>
         await serviceLocator.offerAcceptService();
         await serviceLocator.peerWsSession().enter(id);
       } catch (_) {}
+    }
+    if (initialDirectoryTree && isSelf) {
+      await setAccessMode(BrowseAccessMode.directoryTree);
+      return;
     }
     await refresh();
   }

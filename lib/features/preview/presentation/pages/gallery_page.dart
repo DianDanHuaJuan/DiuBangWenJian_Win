@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../../app/di/service_locator.dart';
 import '../../../../core/common/app_logger.dart';
 import '../../../../core/file_provider/file_entry.dart';
+import '../../../../core/platform/app_platform.dart';
 import '../../../../core/protocol/nas_api_paths.dart';
 import '../../../../core/storage/external_volume_browser.dart';
 import '../../../../core/storage/media_library_service.dart';
@@ -78,24 +79,31 @@ class _GalleryScaffoldState extends State<_GalleryScaffold> {
   );
 
   late final ExtendedPageController _pageController;
+  late final FocusNode _focusNode;
   bool _updatingFs = false;
+  bool _closing = false;
 
   @override
   void initState() {
     super.initState();
     final index = context.read<GalleryCubit>().state.currentIndex;
     _pageController = ExtendedPageController(initialPage: index);
+    _focusNode = FocusNode(debugLabel: 'gallery_scaffold');
     // 保持 edgeToEdge，仅着色系统栏；勿切 immersive（退出会抬壳底栏）。
     MediaKit.ensureInitialized();
     final cache = PaintingBinding.instance.imageCache;
     cache.maximumSize = 40;
     cache.maximumSizeBytes = 80 << 20;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
   }
 
   @override
   void dispose() {
     clearGestureDetailsCache();
     _pageController.dispose();
+    _focusNode.dispose();
     PaintingBinding.instance.imageCache.clear();
     unawaited(
       SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]),
@@ -104,12 +112,25 @@ class _GalleryScaffoldState extends State<_GalleryScaffold> {
   }
 
   void _close() {
+    if (_closing) return;
     final cubit = context.read<GalleryCubit>();
     if (cubit.state.isVideoFullscreen) {
       unawaited(_setVideoFullscreen(false));
       return;
     }
-    Navigator.of(context, rootNavigator: true).maybePop();
+    final nav = Navigator.of(context, rootNavigator: true);
+    if (!nav.canPop()) return;
+    _closing = true;
+    nav.pop();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    _close();
+    return KeyEventResult.handled;
   }
 
   Future<void> _setVideoFullscreen(bool value) async {
@@ -150,76 +171,105 @@ class _GalleryScaffoldState extends State<_GalleryScaffold> {
     final currentIndex = cubit.state.currentIndex;
     final isVideoFullscreen = cubit.state.isVideoFullscreen;
 
+    // Windows 桌面：禁用拖拽下滑关页，避免误触把预览/外层路由一并弹掉；Esc / 右上角 X 退出。
+    final desktop = AppPlatform.isWindows;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _overlayStyle,
-      child: PopScope(
-        canPop: !isVideoFullscreen,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && isVideoFullscreen) {
-            unawaited(_setVideoFullscreen(false));
-          }
-        },
-        child: Scaffold(
-          backgroundColor: Colors.black,
-          body: ColoredBox(
-            color: Colors.black,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ExtendedImageSlidePage(
-                  slidePageBackgroundHandler: (offset, pageSize) =>
-                      defaultSlidePageBackgroundHandler(
-                        offset: offset,
-                        pageSize: pageSize,
-                        color: Colors.black,
-                        pageGestureAxis: SlideAxis.both,
-                      ),
-                  child: ExtendedImageGesturePageView.builder(
-                    controller: _pageController,
-                    itemCount: files.length,
-                    onPageChanged: cubit.setIndex,
-                    itemBuilder: (context, index) {
-                      final file = files[index];
-                      final thumb = widget.thumbnails[file.relativePath] ??
-                          widget.thumbnails[
-                              '${file.rootId}|${file.relativePath}'];
-                      return ColoredBox(
-                        color: Colors.black,
-                        child: _GalleryMediaPage(
-                          key: ValueKey(
-                            '${file.rootId}|${file.relativePath}',
-                          ),
-                          entry: file,
-                          isActive: index == currentIndex,
-                          isSelf: cubit.isSelf,
-                          peerFingerprint: cubit.peerFingerprint,
-                          thumbnail: thumb,
-                          isVideoFullscreen:
-                              isVideoFullscreen && index == currentIndex,
-                          onFullscreenChanged: _setVideoFullscreen,
-                        ),
-                      );
-                    },
+      child: Focus(
+        focusNode: _focusNode,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: PopScope(
+          canPop: !isVideoFullscreen,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && isVideoFullscreen) {
+              unawaited(_setVideoFullscreen(false));
+            }
+          },
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: ColoredBox(
+              color: Colors.black,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Windows：不用 SlidePage（下滑关页易误弹外层路由，且 SlideEndHandler
+                  // 签名在桌面强转会运行时崩溃）；仅 Esc / 右上角 X 退出。
+                  _buildMediaPager(
+                    cubit: cubit,
+                    files: files,
+                    currentIndex: currentIndex,
+                    isVideoFullscreen: isVideoFullscreen,
+                    wrapWithSlidePage: !desktop,
                   ),
-                ),
-                if (!isVideoFullscreen)
-                  Positioned(
-                    top: MediaQuery.paddingOf(context).top + 8,
-                    right: 8,
-                    child: IconButton(
-                      onPressed: _close,
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 28,
+                  if (!isVideoFullscreen)
+                    Positioned(
+                      top: MediaQuery.paddingOf(context).top + 12,
+                      right: 12,
+                      child: Material(
+                        color: Colors.black54,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: desktop ? '关闭预览（Esc）' : '关闭预览',
+                          onPressed: _close,
+                          icon: const Icon(
+                            Icons.close,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildMediaPager({
+    required GalleryCubit cubit,
+    required List<FileEntry> files,
+    required int currentIndex,
+    required bool isVideoFullscreen,
+    required bool wrapWithSlidePage,
+  }) {
+    final pager = ExtendedImageGesturePageView.builder(
+      controller: _pageController,
+      itemCount: files.length,
+      onPageChanged: cubit.setIndex,
+      itemBuilder: (context, index) {
+        final file = files[index];
+        final thumb = widget.thumbnails[file.relativePath] ??
+            widget.thumbnails['${file.rootId}|${file.relativePath}'];
+        return ColoredBox(
+          color: Colors.black,
+          child: _GalleryMediaPage(
+            key: ValueKey('${file.rootId}|${file.relativePath}'),
+            entry: file,
+            isActive: index == currentIndex,
+            isSelf: cubit.isSelf,
+            peerFingerprint: cubit.peerFingerprint,
+            thumbnail: thumb,
+            isVideoFullscreen: isVideoFullscreen && index == currentIndex,
+            onFullscreenChanged: _setVideoFullscreen,
+          ),
+        );
+      },
+    );
+    if (!wrapWithSlidePage) return pager;
+    return ExtendedImageSlidePage(
+      slidePageBackgroundHandler: (offset, pageSize) =>
+          defaultSlidePageBackgroundHandler(
+            offset: offset,
+            pageSize: pageSize,
+            color: Colors.black,
+            pageGestureAxis: SlideAxis.both,
+          ),
+      child: pager,
     );
   }
 }

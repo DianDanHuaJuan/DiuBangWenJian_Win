@@ -44,8 +44,11 @@ GoRouter buildAppRouter({GlobalKey<NavigatorState>? navigatorKey}) {
                   // self 保留字路由须声明在 :peerId 之前（匹配顺序）
                   GoRoute(
                     path: 'self/files',
-                    builder: (context, state) =>
-                        const DeviceFilesPage(isSelf: true),
+                    builder: (context, state) => DeviceFilesPage(
+                      isSelf: true,
+                      initialDirectoryTree:
+                          state.uri.queryParameters['dirTree'] == '1',
+                    ),
                   ),
                   GoRoute(
                     path: ':peerId',

@@ -34,18 +34,25 @@ class DeviceFilesPage extends StatelessWidget {
     required this.isSelf,
     this.peerId,
     this.peerTitle,
+    this.initialDirectoryTree = false,
   });
 
   final bool isSelf;
   final String? peerId;
   final String? peerTitle;
 
+  /// 为 true 时进入后直接打开「目录访问 → 当前共享根」（设置页打开存储位置）。
+  final bool initialDirectoryTree;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          DeviceFilesCubit(isSelf: isSelf, peerId: peerId, peerTitle: peerTitle)
-            ..start(),
+      create: (_) => DeviceFilesCubit(
+            isSelf: isSelf,
+            peerId: peerId,
+            peerTitle: peerTitle,
+            initialDirectoryTree: initialDirectoryTree,
+          )..start(),
       child: const _DeviceFilesView(),
     );
   }

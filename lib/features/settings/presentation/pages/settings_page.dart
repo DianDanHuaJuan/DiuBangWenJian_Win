@@ -13,6 +13,7 @@ import '../../../../core/identity/device_emoji_presets.dart';
 import '../../../../core/identity/device_identity_service.dart';
 import '../../../../core/platform/app_platform.dart';
 import '../../../../core/storage/app_paths.dart';
+import '../../../../core/storage/open_storage_folder.dart';
 import '../../../../core/storage/storage_path_policy.dart';
 import '../../../../core/storage/storage_root.dart';
 import '../../../../core/storage/storage_root_store.dart';
@@ -489,12 +490,22 @@ class _ShareLocationSheetState extends State<_ShareLocationSheet> {
       _error = null;
     });
     try {
-      await action();
+      final root = await action();
       if (!mounted) return;
+      // 切换成功后立刻刷新「当前位置」。
+      _rememberDownloadPrefix(root.uriOrPath);
+      _setPath(root.uriOrPath, committed: true);
+      setState(() {
+        _busy = false;
+        _error = null;
+      });
       widget.onChanged();
     } on AppException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.message);
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
       if (e.code == 'storage_volume_root') {
         await AppDialog.alert(
           context,
@@ -504,9 +515,30 @@ class _ShareLocationSheetState extends State<_ShareLocationSheet> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _openCurrentFolder() async {
+    if (_busy) return;
+    final path = _committedPath.trim();
+    if (path.isEmpty) {
+      setState(() => _error = '当前没有可用的存储位置');
+      return;
+    }
+    final type = await FileSystemEntity.type(AppPaths.native(path));
+    if (!mounted) return;
+    if (type != FileSystemEntityType.directory) {
+      setState(() => _error = '目录不存在或不可用');
+      return;
+    }
+    final ok = await openStorageFolder(path);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _error = '无法在资源管理器中打开该目录');
     }
   }
 
@@ -648,6 +680,17 @@ class _ShareLocationSheetState extends State<_ShareLocationSheet> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                    )
+                  else
+                    IconButton(
+                      tooltip: '在资源管理器中打开',
+                      onPressed: _busy || _committedPath.isEmpty
+                          ? null
+                          : () => unawaited(_openCurrentFolder()),
+                      icon: const Icon(
+                        Icons.folder_open_rounded,
+                        color: _primary,
+                      ),
                     ),
                 ],
               ),
