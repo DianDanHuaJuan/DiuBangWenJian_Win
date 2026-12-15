@@ -8,23 +8,40 @@ import '../../../../core/task/transfer_task.dart';
 class TransfersState {
   const TransfersState({
     this.loading = true,
-    this.tasks = const [],
+    this.active = const [],
+    this.queued = const [],
+    this.recent = const [],
     this.error,
   });
 
   final bool loading;
-  final List<TransferTask> tasks;
+
+  /// 正在传输（含字节进度）。
+  final List<TransferTask> active;
+
+  /// 已入队、尚未开始。
+  final List<TransferTask> queued;
+
+  /// 近期历史（不含仍在 live 队列中的）。
+  final List<TransferTask> recent;
+
   final String? error;
+
+  int get liveCount => active.length + queued.length;
 
   TransfersState copyWith({
     bool? loading,
-    List<TransferTask>? tasks,
+    List<TransferTask>? active,
+    List<TransferTask>? queued,
+    List<TransferTask>? recent,
     String? error,
     bool clearError = false,
   }) =>
       TransfersState(
         loading: loading ?? this.loading,
-        tasks: tasks ?? this.tasks,
+        active: active ?? this.active,
+        queued: queued ?? this.queued,
+        recent: recent ?? this.recent,
         error: clearError ? null : (error ?? this.error),
       );
 }
@@ -49,17 +66,49 @@ class TransfersCubit extends Cubit<TransfersState> {
   Future<void> refresh({bool silent = false}) async {
     if (!silent) emit(state.copyWith(loading: true, clearError: true));
     try {
+      final xfer = serviceLocator.nasTransferService();
+      final live = await xfer.snapshotLiveTasks();
+      final liveIds = {for (final t in live) t.id};
+
+      final active = <TransferTask>[];
+      final queued = <TransferTask>[];
+      for (final t in live) {
+        if (t.state == TransferTaskState.transferring) {
+          active.add(t);
+        } else {
+          queued.add(t);
+        }
+      }
+
       final store = await serviceLocator.transferTaskStore();
-      final tasks = await store.listRecent();
-      emit(state.copyWith(loading: false, tasks: tasks, clearError: true));
+      final allRecent = await store.listRecent(limit: 20);
+      final recent = [
+        for (final t in allRecent)
+          if (!liveIds.contains(t.id)) t,
+      ].take(20).toList();
+
+      emit(
+        state.copyWith(
+          loading: false,
+          active: active,
+          queued: queued,
+          recent: recent,
+          clearError: true,
+        ),
+      );
     } catch (e) {
       emit(state.copyWith(loading: false, error: '$e'));
     }
   }
 
+  Future<void> cancelTask(String id) async {
+    await serviceLocator.nasTransferService().cancel(id);
+    await refresh(silent: true);
+  }
+
   Future<void> clearDone() async {
     final store = await serviceLocator.transferTaskStore();
-    for (final t in state.tasks) {
+    for (final t in state.recent) {
       if (t.state == TransferTaskState.done ||
           t.state == TransferTaskState.cancelled ||
           t.state == TransferTaskState.expired ||

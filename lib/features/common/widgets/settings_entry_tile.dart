@@ -53,6 +53,7 @@ class SettingsEntryTile extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.leading,
+    this.trailing,
     this.selected = false,
   });
 
@@ -60,6 +61,9 @@ class SettingsEntryTile extends StatelessWidget {
   final Widget? leading;
   final String title;
   final VoidCallback onTap;
+
+  /// 标题与右箭头之间的可选提示（如传输 live 角标）。
+  final Widget? trailing;
   final bool selected;
 
   @override
@@ -104,6 +108,10 @@ class SettingsEntryTile extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (trailing != null) ...[
+                  trailing!,
+                  const SizedBox(width: 6),
+                ],
                 const SizedBox(width: 8),
                 Icon(
                   selected

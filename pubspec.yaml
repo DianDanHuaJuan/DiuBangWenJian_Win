@@ -67,6 +67,8 @@ dependencies:
   launch_at_startup: ^0.5.1
   win32: ^5.15.0
   ffi: ^2.2.0
+  # 单实例（再启动时弹窗并聚焦已有窗口）
+  flutter_alone: ^4.1.0
 
 dependency_overrides:
   sqlite3: 2.9.4

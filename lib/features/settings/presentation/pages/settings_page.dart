@@ -3,9 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../app/di/service_locator.dart';
+import '../../../../app/router/route_paths.dart';
 import '../../../../app/ui/app_dialog.dart';
 import '../../../../core/common/app_exception.dart';
 import '../../../../core/desktop/desktop_runtime_controller.dart';
@@ -20,6 +22,7 @@ import '../../../../core/storage/storage_root_store.dart';
 import '../../../backup/presentation/pages/backup_page.dart';
 import '../../../common/widgets/section_header.dart';
 import '../../../common/widgets/settings_entry_tile.dart';
+import '../../../transfer/presentation/widgets/transfer_live_hint.dart';
 import '../widgets/settings_extra_entry.dart';
 import 'device_identity_page.dart';
 
@@ -32,7 +35,7 @@ enum _SettingsSection {
   tip,
 }
 
-/// 设置页（Tab2）：左侧选项 + 右侧详情。
+/// 设置页（Tab2）：左侧选项 + 右侧详情；含传输列表入口。
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -130,6 +133,12 @@ class _SettingsPageState extends State<SettingsPage> {
                             title: '文件备份',
                             selected: _section == _SettingsSection.backup,
                             onTap: () => _select(_SettingsSection.backup),
+                          ),
+                          SettingsEntryTile(
+                            icon: Icons.swap_vert_circle_outlined,
+                            title: '传输列表',
+                            trailing: const TransferLiveHint(),
+                            onTap: () => context.push(RoutePaths.transfers),
                           ),
                           if (AppPlatform.supportsLaunchAtStartup)
                             SettingsEntryTile(

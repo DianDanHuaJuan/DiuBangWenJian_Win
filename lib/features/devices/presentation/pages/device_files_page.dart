@@ -186,7 +186,7 @@ class _DeviceFilesView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                               child: Row(
                                 children: [
                                   _SlidingAccessModeToggle(
@@ -197,7 +197,21 @@ class _DeviceFilesView extends StatelessWidget {
                                         .setAccessMode(
                                             BrowseAccessMode.directoryTree),
                                   ),
-                                  const Spacer(),
+                                  if (state.isMediaWall) ...[
+                                    const SizedBox(width: 12),
+                                    // 接近剩余行宽，略留一点空隙，避免顶满。
+                                    const Expanded(
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: FractionallySizedBox(
+                                          widthFactor: 0.92,
+                                          alignment: Alignment.centerLeft,
+                                          child: _CategoryFilterBar(),
+                                        ),
+                                      ),
+                                    ),
+                                  ] else
+                                    const Spacer(),
                                   if (!cubit.isSelf && cubit.peerId != null)
                                     _PeerChatAction(peerId: cubit.peerId!),
                                 ],
@@ -213,16 +227,6 @@ class _DeviceFilesView extends StatelessWidget {
                             else if (!state.isDirectoryTree &&
                                 state.breadcrumbSegments.isNotEmpty)
                               _BreadcrumbBar(state: state),
-                            if (!state.isDirectoryTree)
-                              Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  24,
-                                  4,
-                                  24,
-                                  state.selectionMode ? 0 : 12,
-                                ),
-                                child: const _CategoryFilterBar(),
-                              ),
                             if (state.selectionMode && !state.isDirectoryTree)
                               _SelectionCountStrip(count: state.selected.length),
                             if (cubit.isSelf &&
@@ -349,9 +353,12 @@ Future<void> openFilePreview(BuildContext context, FileEntry entry) async {
   ).showSnackBar(const SnackBar(content: Text('该类型暂不支持预览')));
 }
 
-/// 对齐原客户端 FileCategoryFilter：四分类等宽卡片。
+/// 媒体墙四分类：与「媒体|目录」同高；宽度由外层约束（接近满行、略短一点）。
 class _CategoryFilterBar extends StatelessWidget {
   const _CategoryFilterBar();
+
+  static const _trackH = 44.0;
+  static const _pad = 3.0;
 
   IconData _icon(FileCategoryFilter c) => switch (c) {
     FileCategoryFilter.photo => Icons.photo_outlined,
@@ -369,102 +376,116 @@ class _CategoryFilterBar extends StatelessWidget {
       builder: (context, _) {
         final selected = cubit.state.category;
         final run = engine.activeRun;
-        return Row(
-          children: [
-            for (final category in FileCategoryFilter.values)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: category != FileCategoryFilter.values.last ? 12 : 0,
-                  ),
-                  child: _CategoryCard(
-                    category: category,
-                    selected: selected == category,
-                    icon: _icon(category),
-                    run: run != null &&
-                            !cubit.isSelf &&
-                            run.matches(
-                              peerFingerprint: cubit.peerId ?? '',
-                              category: category,
-                              scopePath: category.isMediaLibraryCategory
-                                  ? ''
-                                  : cubit.state.path,
-                            )
-                        ? run
-                        : null,
-                    onTap: () => cubit.setCategory(category),
-                    onLongPress: cubit.isSelf
-                        ? null
-                        : () => unawaited(
-                              _onCategoryLongPress(context, category),
-                            ),
-                  ),
-                ),
+        final categories = FileCategoryFilter.values;
+        return SizedBox(
+          height: _trackH,
+          width: double.infinity,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF3EC),
+              borderRadius: BorderRadius.circular(_trackH / 2),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(_pad),
+              child: Row(
+                children: [
+                  for (final category in categories)
+                    Expanded(
+                      child: _CategoryChip(
+                        label: category.label,
+                        icon: _icon(category),
+                        selected: selected == category,
+                        run: run != null &&
+                                !cubit.isSelf &&
+                                run.matches(
+                                  peerFingerprint: cubit.peerId ?? '',
+                                  category: category,
+                                  scopePath: category.isMediaLibraryCategory
+                                      ? ''
+                                      : cubit.state.path,
+                                )
+                            ? run
+                            : null,
+                        onTap: () => cubit.setCategory(category),
+                        onLongPress: cubit.isSelf
+                            ? null
+                            : () => unawaited(
+                                  _onCategoryLongPress(context, category),
+                                ),
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         );
       },
     );
   }
 }
 
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({
-    required this.category,
-    required this.selected,
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.label,
     required this.icon,
+    required this.selected,
     required this.onTap,
     this.onLongPress,
     this.run,
   });
 
-  final FileCategoryFilter category;
-  final bool selected;
+  final String label;
   final IconData icon;
+  final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final CategoryDownloadRun? run;
 
+  static const _on = Color(0xFF3D8A5A);
+  static const _off = Color(0xFF8B867C);
+  static const _radius = 19.0;
+
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final fg = selected ? Colors.white : const Color(0xFF6D6C6A);
+    final fg = selected ? _on : _off;
+    final progress = run == null
+        ? null
+        : (run!.totalCount > 0
+            ? '${run!.successCount}/${run!.totalCount}'
+            : run!.status.label);
     return Material(
-      color: selected ? primary : Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      color: selected ? Colors.white : Colors.transparent,
+      borderRadius: BorderRadius.circular(_radius),
+      elevation: selected ? 1 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(_radius),
         onTap: onTap,
         onLongPress: onLongPress,
-        child: Container(
-          height: 64,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? primary : const Color(0xFFE0E0E0),
+        child: Tooltip(
+          message: progress == null ? label : '$label · $progress',
+          child: Center(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: fg),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    progress ?? label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.1,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 20, color: fg),
-              const SizedBox(height: 2),
-              Text(
-                category.label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
-                  color: fg,
-                ),
-              ),
-              if (run != null)
-                Text(
-                  run!.totalCount > 0
-                      ? '${run!.successCount}/${run!.totalCount}'
-                      : run!.status.label,
-                  style: TextStyle(fontSize: 9, color: fg),
-                ),
-            ],
           ),
         ),
       ),
@@ -768,9 +789,9 @@ class _SlidingAccessModeToggle extends StatelessWidget {
   final VoidCallback onSelectMediaWall;
   final VoidCallback onSelectDirectoryTree;
 
-  static const _trackH = 36.0;
+  static const _trackH = 44.0;
   static const _pad = 3.0;
-  static const _segW = 72.0;
+  static const _segW = 82.0;
 
   @override
   Widget build(BuildContext context) {
@@ -877,15 +898,15 @@ class _SlidingSegHit extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 15, color: color),
-                  const SizedBox(width: 4),
+                  Icon(icon, size: 18, color: color),
+                  const SizedBox(width: 5),
                   Text(
                     label,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: selected && enabled
                           ? FontWeight.w700
-                          : FontWeight.w400,
+                          : FontWeight.w500,
                       color: color,
                     ),
                   ),

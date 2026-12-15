@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/discovery/discovery_foreground_guard.dart';
+import '../core/platform/windows_single_instance.dart';
 import 'di/service_locator.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
@@ -38,6 +39,7 @@ class _HailimaoAppState extends State<HailimaoApp> with WidgetsBindingObserver {
   void dispose() {
     serviceLocator.discoveryAlert.removeListener(_onDiscoveryAlert);
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(releaseWindowsSingleInstance());
     super.dispose();
   }
 
@@ -45,6 +47,8 @@ class _HailimaoAppState extends State<HailimaoApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(serviceLocator.onAppResumed());
+    } else if (state == AppLifecycleState.detached) {
+      unawaited(releaseWindowsSingleInstance());
     }
   }
 

@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/di/service_locator.dart';
 import '../../../../app/ui/app_dialog.dart';
 import '../../../../core/platform/app_platform.dart';
+import '../../../transfer/presentation/widgets/transfer_live_hint.dart';
 import '../grid_selection_chrome.dart';
-import '../widgets/transfer_progress_bar.dart';
 
 /// 三导航壳：概览/设备/设置（doc/04 §1.1）。
 /// Android 底栏；Windows 左侧栏（docs/Win移植整体规划.md Q8）。
@@ -63,10 +63,10 @@ class HomeShellPage extends StatelessWidget {
                   ListenableBuilder(
                     listenable: gridSelectionChrome,
                     builder: (context, _) {
-                      if (gridSelectionChrome.active) {
-                        return const _GridSelectionActions();
+                      if (!gridSelectionChrome.active) {
+                        return const SizedBox.shrink();
                       }
-                      return const TransferProgressBar();
+                      return const _GridSelectionActions();
                     },
                   ),
                 ],
@@ -102,9 +102,7 @@ class HomeShellPage extends StatelessWidget {
               children: [
                 if (gridSelectionChrome.active)
                   // 不可 const：count 变化时需重建，否则删除确认文案会卡在首次数量。
-                  const _GridSelectionActions()
-                else
-                  const TransferProgressBar(),
+                  const _GridSelectionActions(),
                 _BottomNavigationBar(
                   selectedIndex: navigationShell.currentIndex,
                   onSelect: _selectTab,
@@ -165,6 +163,8 @@ class _DesktopSideNav extends StatelessWidget {
                   selected: selectedIndex == 2,
                   primary: primary,
                   onTap: () => onSelect(2),
+                  // 有后台传输时在设置图标旁提示；点设置进页内「传输列表」。
+                  badge: const TransferLiveHint(size: 18, iconSize: 12),
                 ),
               ],
             ),
@@ -182,6 +182,7 @@ class _DesktopNavButton extends StatelessWidget {
     required this.selected,
     required this.primary,
     required this.onTap,
+    this.badge,
   });
 
   final IconData icon;
@@ -189,6 +190,7 @@ class _DesktopNavButton extends StatelessWidget {
   final bool selected;
   final Color primary;
   final VoidCallback onTap;
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -205,8 +207,24 @@ class _DesktopNavButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 30),
-              const SizedBox(height: 8),
+              SizedBox(
+                width: 40,
+                height: 32,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(icon, color: color, size: 30),
+                    if (badge != null)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: badge!,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
               Text(
                 label,
                 style: TextStyle(
@@ -260,6 +278,8 @@ class _BottomNavigationBar extends StatelessWidget {
             label: '设置',
             selected: selectedIndex == 2,
             onTap: () => onSelect(2),
+            // 有后台传输时在设置图标旁提示；点设置进页内「传输列表」。
+            badge: const TransferLiveHint(size: 20, iconSize: 13),
           ),
         ],
       ),
@@ -273,12 +293,14 @@ class _NavigationItem extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.badge,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -295,8 +317,24 @@ class _NavigationItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 23),
-            const SizedBox(height: 4),
+            SizedBox(
+              width: 36,
+              height: 26,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, color: color, size: 23),
+                  if (badge != null)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: badge!,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
