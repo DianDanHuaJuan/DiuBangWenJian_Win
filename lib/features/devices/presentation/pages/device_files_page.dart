@@ -13,6 +13,7 @@ import '../../../../core/file_provider/file_entry.dart';
 import '../../../../core/platform/browse_surface_labels.dart';
 import '../../../../core/storage/external_volume_browser.dart';
 import '../../../home/presentation/grid_selection_chrome.dart';
+import '../../../preview/audio_launcher.dart';
 import '../cubits/device_files_cubit.dart';
 import '../drag_select.dart';
 import '../../domain/category_download_run.dart';
@@ -1747,6 +1748,17 @@ class _PeerFileTouch extends StatelessWidget {
           }
           if (entry.isImage || entry.isVideo) {
             openFilePreview(context, entry);
+            return;
+          }
+          if (entry.isAudio) {
+            unawaited(
+              openAudioPreview(
+                context: context,
+                entry: entry,
+                isSelf: cubit.isSelf,
+                peerFingerprint: cubit.peerId,
+              ),
+            );
             return;
           }
           if (peer) {

@@ -155,7 +155,8 @@ class ChatImagePreviewPage extends StatelessWidget {
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: Color(0xFF3D8A5A),
+                                        backgroundColor: Color(0x55FFFFFF),
                                       ),
                                     )
                                   else
