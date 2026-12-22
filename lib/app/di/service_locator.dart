@@ -1496,15 +1496,100 @@ class ServiceLocator {
     discoveryService().announceNow();
   }
 
-  /// 解除配对：删 peers 行 + 清拨号缓存 + 离线视图。
+  /// 解除配对：删 peers 行 + 该设备本机记录 + 清拨号缓存 + 离线视图。
   Future<void> revokePeer(String fingerprint) async {
+    final fp = fingerprint.trim();
+    if (fp.isEmpty) return;
+    if (peerWsSession().activePeerFingerprint == fp) {
+      await peerWsSession().leaveToDevicesList();
+    }
+    final inbound = realtimeRegistry().get(fp);
+    if (inbound != null) {
+      realtimeRegistry().remove(fp);
+      unawaited(inbound.close());
+    }
+    nasPeerSlotRegistry().release(fp);
     final repo = await peerRepository();
-    await repo.revoke(fingerprint);
-    peerRuntimeStore().clear(fingerprint);
+    await repo.revoke(fp);
+    await _purgePeerLocalRecords(fp);
+    peerRuntimeStore().clear(fp);
+    chatUnreadStore().clear(fp);
+    if (devicesChatPeerRequest.value == fp) {
+      devicesChatPeerRequest.value = null;
+    }
     await refreshPairedPeers();
     await peerRegistry().reloadPaired();
-    peerRegistry().markUnreachable(fingerprint);
-    peerApiClient().invalidate(fingerprint);
+    peerRegistry().markUnreachable(fp);
+    peerApiClient().invalidate(fp);
+    unawaited(NasPeerPreviewCache.instance.endPeerSession(fp));
+  }
+
+  Future<void> _purgePeerLocalRecords(String fingerprint) async {
+    final db = await sqlite();
+    Future<void> tryDelete(
+      String table, {
+      required String where,
+      required List<Object?> args,
+    }) async {
+      try {
+        await db.delete(table, where: where, whereArgs: args);
+      } catch (_) {}
+    }
+
+    await tryDelete(
+      'chat_messages',
+      where: 'peer_fingerprint = ?',
+      args: [fingerprint],
+    );
+    await tryDelete(
+      'transfer_tasks',
+      where: 'peer_fingerprint = ?',
+      args: [fingerprint],
+    );
+    try {
+      final runs = await db.query(
+        'category_download_runs',
+        columns: ['id'],
+        where: 'peer_fingerprint = ?',
+        whereArgs: [fingerprint],
+      );
+      for (final row in runs) {
+        final id = row['id']?.toString();
+        if (id == null || id.isEmpty) continue;
+        await tryDelete(
+          'category_download_items',
+          where: 'run_id = ?',
+          args: [id],
+        );
+      }
+      await tryDelete(
+        'category_download_runs',
+        where: 'peer_fingerprint = ?',
+        args: [fingerprint],
+      );
+    } catch (_) {}
+    try {
+      final runs = await db.query(
+        'backup_runs',
+        columns: ['id'],
+        where: 'peer_fingerprint = ?',
+        whereArgs: [fingerprint],
+      );
+      for (final row in runs) {
+        final id = row['id']?.toString();
+        if (id == null || id.isEmpty) continue;
+        await tryDelete(
+          'backup_run_items',
+          where: 'run_id = ?',
+          args: [id],
+        );
+      }
+      await tryDelete(
+        'backup_runs',
+        where: 'peer_fingerprint = ?',
+        args: [fingerprint],
+      );
+    } catch (_) {}
   }
 
   DiscoveryForegroundGuard _discoveryForegroundGuard() {

@@ -28,7 +28,13 @@ class _VideoPreviewPageState extends State<VideoPreviewPage> {
   @override
   void initState() {
     super.initState();
+    _video.fallbackHintListenable.addListener(_onPlaybackFallbackHint);
     unawaited(_open());
+  }
+
+  void _onPlaybackFallbackHint() {
+    if (!mounted) return;
+    _video.showDecodeFallbackHint(context);
   }
 
   Future<void> _open() async {
@@ -63,6 +69,7 @@ class _VideoPreviewPageState extends State<VideoPreviewPage> {
         return;
       }
       setState(() => _loading = false);
+      _video.showDecodeFallbackHint(context);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -74,6 +81,7 @@ class _VideoPreviewPageState extends State<VideoPreviewPage> {
 
   @override
   void dispose() {
+    _video.fallbackHintListenable.removeListener(_onPlaybackFallbackHint);
     unawaited(_video.dispose());
     _video.disposeNotifiers();
     super.dispose();

@@ -53,7 +53,8 @@ dependencies:
   extended_image: ^10.0.1
   image: ^4.8.0
   media_kit: ^1.2.6
-  media_kit_video: ^2.0.1
+  media_kit_video:
+    path: third_party/media_kit_video
   media_kit_libs_windows_video: ^1.0.11
 
   # Device info

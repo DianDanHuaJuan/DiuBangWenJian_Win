@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/di/service_locator.dart';
 import '../../../../app/router/peer_session_navigation.dart';
+import '../../../../app/ui/app_dialog.dart';
 import '../../../../app/ui/app_sheet.dart';
 import '../../../../app/ui/app_sheet_body.dart';
 import '../../../../core/common/app_logger.dart';
@@ -1421,7 +1422,46 @@ class _PartnerDetailBody extends StatelessWidget {
           const SizedBox(height: 14),
           _PartnerRuntimeSection(fingerprint: peer.fingerprint),
         ],
+        const SizedBox(height: 16),
+        _DeletePeerButton(peer: peer),
       ],
+    );
+  }
+}
+
+Future<void> _confirmDeletePeer(BuildContext context, Peer peer) async {
+  final name = peer.name.trim().isEmpty ? '未命名设备' : peer.name.trim();
+  final ok = await AppDialog.confirm(
+    context,
+    title: '删除本设备',
+    message: '仅本机忘记；对端若仍保留配对，链接时可能会失败',
+    okLabel: '删除',
+    destructive: true,
+  );
+  if (!ok || !context.mounted) return;
+  await serviceLocator.revokePeer(peer.fingerprint);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('已删除「$name」')),
+  );
+}
+
+/// 展开详情底部：删除本机保存的该设备全部信息。
+class _DeletePeerButton extends StatelessWidget {
+  const _DeletePeerButton({required this.peer});
+
+  final Peer peer;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: () => unawaited(_confirmDeletePeer(context, peer)),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFFB3261E),
+        side: const BorderSide(color: Color(0xFFE7C8C4)),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+      ),
+      child: const Text('删除本设备'),
     );
   }
 }

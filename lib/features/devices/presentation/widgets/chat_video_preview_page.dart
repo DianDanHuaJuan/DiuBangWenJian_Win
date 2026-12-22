@@ -45,7 +45,13 @@ class _ChatVideoPreviewPageState extends State<ChatVideoPreviewPage> {
   @override
   void initState() {
     super.initState();
+    _video.fallbackHintListenable.addListener(_onPlaybackFallbackHint);
     unawaited(_open());
+  }
+
+  void _onPlaybackFallbackHint() {
+    if (!mounted) return;
+    _video.showDecodeFallbackHint(context);
   }
 
   Future<void> _open() async {
@@ -56,7 +62,10 @@ class _ChatVideoPreviewPageState extends State<ChatVideoPreviewPage> {
     }
     try {
       await _video.openLocal(widget.videoPath, play: true);
-      if (mounted) setState(() => _ready = true);
+      if (mounted) {
+        setState(() => _ready = true);
+        _video.showDecodeFallbackHint(context);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
@@ -64,6 +73,7 @@ class _ChatVideoPreviewPageState extends State<ChatVideoPreviewPage> {
 
   @override
   void dispose() {
+    _video.fallbackHintListenable.removeListener(_onPlaybackFallbackHint);
     unawaited(_video.dispose());
     _video.disposeNotifiers();
     super.dispose();

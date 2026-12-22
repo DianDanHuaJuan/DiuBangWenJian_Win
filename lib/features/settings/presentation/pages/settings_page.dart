@@ -25,11 +25,13 @@ import '../../../common/widgets/settings_entry_tile.dart';
 import '../../../transfer/presentation/widgets/transfer_live_hint.dart';
 import '../widgets/settings_extra_entry.dart';
 import 'device_identity_page.dart';
+import 'playback_settings_page.dart';
 
 enum _SettingsSection {
   identity,
   storage,
   backup,
+  playback,
   launchAtStartup,
   about,
   tip,
@@ -140,6 +142,12 @@ class _SettingsPageState extends State<SettingsPage> {
                             trailing: const TransferLiveHint(),
                             onTap: () => context.push(RoutePaths.transfers),
                           ),
+                          SettingsEntryTile(
+                            icon: Icons.play_circle_outline,
+                            title: '播放设置',
+                            selected: _section == _SettingsSection.playback,
+                            onTap: () => _select(_SettingsSection.playback),
+                          ),
                           if (AppPlatform.supportsLaunchAtStartup)
                             SettingsEntryTile(
                               icon: Icons.power_settings_new_outlined,
@@ -205,6 +213,11 @@ class _SettingsPageState extends State<SettingsPage> {
       case _SettingsSection.backup:
         return const BackupPage(
           key: ValueKey('settings-backup'),
+          embedded: true,
+        );
+      case _SettingsSection.playback:
+        return const PlaybackSettingsPage(
+          key: ValueKey('settings-playback'),
           embedded: true,
         );
       case _SettingsSection.launchAtStartup:

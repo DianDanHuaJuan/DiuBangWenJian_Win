@@ -238,9 +238,6 @@ class _DevicesPageState extends State<DevicesPage> {
             _RemoteDeviceCard(
               data: row,
               selected: row.peer?.fingerprint == _selectedChatPeerId,
-              onSelectChat: (fp) {
-                setState(() => _selectedChatPeerId = fp);
-              },
             ),
           ],
         ],
@@ -435,12 +432,10 @@ class _RemoteDeviceCard extends StatelessWidget {
   const _RemoteDeviceCard({
     required this.data,
     this.selected = false,
-    this.onSelectChat,
   });
 
   final _DeviceRowData data;
   final bool selected;
-  final ValueChanged<String>? onSelectChat;
 
   @override
   Widget build(BuildContext context) {
@@ -461,6 +456,9 @@ class _RemoteDeviceCard extends StatelessWidget {
           selected: selected,
           onTap: () => _onTap(context),
           onLongPress: data.kind == _DeviceKind.paired
+              ? () => unawaited(_confirmRevoke(context))
+              : null,
+          onSecondaryTap: data.kind == _DeviceKind.paired
               ? () => unawaited(_confirmRevoke(context))
               : null,
           trailing: data.kind == _DeviceKind.discovered
@@ -504,28 +502,24 @@ class _RemoteDeviceCard extends StatelessWidget {
       return;
     }
     final fp = data.peer!.fingerprint;
-    // NAS 对端：仍整页进入文件浏览。
-    if (data.nasOn) {
-      unawaited(openPairedPeer(context, fp));
-      return;
-    }
-    onSelectChat?.call(fp);
+    // 点进先 ping：401 走重新配对；NAS 进文件页，否则右侧嵌入聊天。
+    unawaited(openPairedPeer(context, fp));
   }
 
   Future<void> _confirmRevoke(BuildContext context) async {
     final peer = data.peer!;
     final ok = await AppDialog.confirm(
       context,
-      title: '解除配对',
-      message: '确定忘记「${peer.name}」？双方需各自解除后才能重新配对。',
-      okLabel: '解除',
+      title: '删除本设备',
+      message: '仅本机忘记；对端若仍保留配对，链接时可能会失败',
+      okLabel: '删除',
       destructive: true,
     );
     if (!ok || !context.mounted) return;
     await serviceLocator.revokePeer(peer.fingerprint);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已解除与「${peer.name}」的配对')),
+      SnackBar(content: Text('已删除「${peer.name}」')),
     );
   }
 }
@@ -546,6 +540,7 @@ class _DeviceCard extends StatelessWidget {
     required this.onTap,
     this.emoji = '',
     this.onLongPress,
+    this.onSecondaryTap,
     this.trailing,
     this.selected = false,
   });
@@ -556,6 +551,7 @@ class _DeviceCard extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final VoidCallback? onSecondaryTap;
   final Widget? trailing;
   final bool selected;
 
@@ -569,6 +565,7 @@ class _DeviceCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
+        onSecondaryTap: onSecondaryTap,
         borderRadius: BorderRadius.circular(20),
         child: Ink(
           decoration: BoxDecoration(

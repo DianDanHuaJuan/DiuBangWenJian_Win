@@ -46,6 +46,8 @@ class NasVideoPlayerConfig {
       'demuxer-lavf-buffersize': '4194304',
       // 核心：覆盖 ±1.1MB 交错跳转，命中缓冲不再 TLS 重连。
       'stream-buffer-size': '8388608',
+      // 跟不上显示时丢掉迟到帧，避免高帧率片源把时间轴拖住。
+      'framedrop': 'vo',
     };
     if (disableTlsVerify) {
       props['tls-verify'] = 'no';

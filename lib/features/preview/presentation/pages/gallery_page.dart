@@ -308,6 +308,7 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
   GalleryOriginalDownloadState _original =
       GalleryOriginalDownloadState.idle;
   bool _originalFrameReady = false;
+  bool _downloadRequested = false;
   static const _loadPreview = LoadPreviewUseCase();
   static const _viewOriginalUc = ViewOriginalUseCase();
   final _saveOriginalUc = SaveOriginalUseCase();
@@ -316,11 +317,17 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
   void initState() {
     super.initState();
     // 仅激活页解析；邻页靠 Gallery ±2 磁盘预取，禁止 KeepAlive 全量常驻。
+    _video.fallbackHintListenable.addListener(_onPlaybackFallbackHint);
     if (widget.isActive || widget.entry.isImage) {
       unawaited(_resolve());
     } else {
       _loading = false;
     }
+  }
+
+  void _onPlaybackFallbackHint() {
+    if (!mounted) return;
+    _video.showDecodeFallbackHint(context);
   }
 
   @override
@@ -337,6 +344,7 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
 
   @override
   void dispose() {
+    _video.fallbackHintListenable.removeListener(_onPlaybackFallbackHint);
     unawaited(_disposeVideo());
     _video.disposeNotifiers();
     super.dispose();
@@ -459,10 +467,7 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
 
   Future<void> _viewOriginal() async {
     if (_original.isDownloading || _original.isSaving) return;
-    if (_original.isOriginalReady) {
-      await _saveOriginal();
-      return;
-    }
+    if (_original.isOriginalReady) return;
     setState(() {
       _original = const GalleryOriginalDownloadState(
         isDownloading: true,
@@ -498,8 +503,30 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
     }
   }
 
+  Future<void> _downloadOriginal() async {
+    if (_original.isDownloading || _original.isSaving || _original.isSaved) {
+      return;
+    }
+    setState(() => _downloadRequested = true);
+    try {
+      if (!_original.isOriginalReady) {
+        await _viewOriginal();
+        if (!mounted) return;
+      }
+      if (!_original.isOriginalReady) {
+        _showDownloadToast(_original.errorMessage ?? '下载失败');
+        return;
+      }
+      await _saveOriginal();
+    } finally {
+      if (mounted) setState(() => _downloadRequested = false);
+    }
+  }
+
   Future<void> _saveOriginal() async {
-    if (!_original.hasLocalPath || _original.isSaving) return;
+    if (!_original.hasLocalPath || _original.isSaving || _original.isSaved) {
+      return;
+    }
     setState(() {
       _original = _original.copyWith(isSaving: true, errorMessage: null);
     });
@@ -509,6 +536,20 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
     );
     if (!mounted) return;
     setState(() => _original = next);
+    if (next.isSaved && next.publicUri != null) {
+      _showDownloadToast('下载完成，已保存到 ${next.publicUri}');
+    } else {
+      _showDownloadToast(next.errorMessage ?? '保存失败');
+    }
+  }
+
+  void _showDownloadToast(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   Future<void> _ensureVideo() async {
@@ -635,6 +676,7 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
       setState(() {
         _loading = false;
       });
+      _video.showDecodeFallbackHint(context);
     } catch (e, st) {
       AppLogger.log(
         '_ensureVideo failed',
@@ -708,16 +750,13 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
               Positioned(
                 bottom: 48 + bottomSafe,
                 right: 16,
-                child: _VideoDownloadButton(
-                  state: _original,
-                  onTap: () {
-                    if (_original.isOriginalReady) {
-                      unawaited(_saveOriginal());
-                    } else {
-                      unawaited(_viewOriginal());
-                    }
-                  },
-                ),
+                child: _original.isSaved
+                    ? const _DownloadDoneChip()
+                    : _VideoDownloadButton(
+                        state: _original,
+                        downloadRequested: _downloadRequested,
+                        onTap: () => unawaited(_downloadOriginal()),
+                      ),
               ),
           ],
         ),
@@ -797,8 +836,9 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
                 child: _OriginalActionButton(
                   fileSize: widget.entry.sizeBytes,
                   state: _original,
+                  downloadRequested: _downloadRequested,
                   onTapViewOriginal: () => unawaited(_viewOriginal()),
-                  onTapSaveOriginal: () => unawaited(_saveOriginal()),
+                  onTapDownload: () => unawaited(_downloadOriginal()),
                 ),
               ),
             ),
@@ -868,18 +908,43 @@ class _GalleryMediaPageState extends State<_GalleryMediaPage> {
   }
 }
 
+class _DownloadDoneChip extends StatelessWidget {
+  const _DownloadDoneChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle, color: Colors.green, size: 18),
+          SizedBox(width: 8),
+          Text('下载完成', style: TextStyle(color: Colors.green, fontSize: 14)),
+        ],
+      ),
+    );
+  }
+}
+
 class _OriginalActionButton extends StatelessWidget {
   const _OriginalActionButton({
     required this.fileSize,
     required this.state,
+    required this.downloadRequested,
     required this.onTapViewOriginal,
-    required this.onTapSaveOriginal,
+    required this.onTapDownload,
   });
 
   final int fileSize;
   final GalleryOriginalDownloadState state;
+  final bool downloadRequested;
   final VoidCallback onTapViewOriginal;
-  final VoidCallback onTapSaveOriginal;
+  final VoidCallback onTapDownload;
 
   String _formatSize(int bytes) {
     if (bytes <= 0) return '';
@@ -894,68 +959,76 @@ class _OriginalActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.isSaved) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.check_circle, color: Colors.green, size: 18),
-            SizedBox(width: 8),
-            Text('已下载', style: TextStyle(color: Colors.green, fontSize: 14)),
-          ],
-        ),
-      );
+      return const _DownloadDoneChip();
     }
 
-    if (state.isOriginalReady) {
-      return Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: state.isSaving ? null : onTapSaveOriginal,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (state.isSaving)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Color(0xFF3D8A5A),
-                      backgroundColor: Color(0x55FFFFFF),
-                    ),
-                  )
-                else
-                  const Icon(Icons.download_rounded, color: Colors.white, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  state.isSaving ? '保存中...' : '下载原图',
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
+    final busy = state.isDownloading || state.isSaving;
     final size = _formatSize(fileSize);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!state.isOriginalReady) ...[
+          _GalleryActionChip(
+            onTap: busy ? null : onTapViewOriginal,
+            progress: state.isDownloading && !downloadRequested
+                ? state.progress
+                : null,
+            icon: state.hasFailure
+                ? Icons.refresh_rounded
+                : Icons.visibility_rounded,
+            label: state.isDownloading && !downloadRequested
+                ? '正在获取原图 ${(state.progress * 100).toStringAsFixed(0)}%'
+                : state.hasFailure
+                    ? '重新查看原图'
+                    : (size.isEmpty ? '查看原图' : '查看原图 ($size)'),
+          ),
+          const SizedBox(width: 8),
+        ],
+        _GalleryActionChip(
+          onTap: busy ? null : onTapDownload,
+          progress: downloadRequested && state.isDownloading
+              ? state.progress
+              : null,
+          spinning: state.isSaving,
+          icon: state.hasFailure
+              ? Icons.refresh_rounded
+              : Icons.download_rounded,
+          label: state.isSaving
+              ? '保存中...'
+              : downloadRequested && state.isDownloading
+                  ? '下载中 ${(state.progress * 100).toStringAsFixed(0)}%'
+                  : state.hasFailure
+                      ? '重新下载'
+                      : '下载',
+        ),
+      ],
+    );
+  }
+}
+
+class _GalleryActionChip extends StatelessWidget {
+  const _GalleryActionChip({
+    required this.onTap,
+    required this.icon,
+    required this.label,
+    this.progress,
+    this.spinning = false,
+  });
+
+  final VoidCallback? onTap;
+  final IconData icon;
+  final String label;
+  final double? progress;
+  final bool spinning;
+
+  @override
+  Widget build(BuildContext context) {
+    final showProgress = spinning || progress != null;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        onTap: state.isDownloading || state.isSaving ? null : onTapViewOriginal,
+        onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
@@ -964,11 +1037,11 @@ class _OriginalActionButton extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              if (state.isDownloading)
+              if (progress != null)
                 Positioned.fill(
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
-                    widthFactor: state.progress.clamp(0.0, 1.0),
+                    widthFactor: progress!.clamp(0.0, 1.0),
                     child: Container(
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.2),
@@ -980,7 +1053,7 @@ class _OriginalActionButton extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (state.isDownloading)
+                  if (showProgress)
                     const SizedBox(
                       width: 18,
                       height: 18,
@@ -991,20 +1064,10 @@ class _OriginalActionButton extends StatelessWidget {
                       ),
                     )
                   else
-                    Icon(
-                      state.hasFailure
-                          ? Icons.refresh_rounded
-                          : Icons.visibility_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
+                    Icon(icon, color: Colors.white, size: 18),
                   const SizedBox(width: 8),
                   Text(
-                    state.isDownloading
-                        ? '下载中 ${(state.progress * 100).toStringAsFixed(0)}%'
-                        : state.hasFailure
-                            ? '重新查看原图'
-                            : (size.isEmpty ? '查看原图' : '查看原图 ($size)'),
+                    label,
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                   ),
                 ],
@@ -1020,10 +1083,12 @@ class _OriginalActionButton extends StatelessWidget {
 class _VideoDownloadButton extends StatelessWidget {
   const _VideoDownloadButton({
     required this.state,
+    required this.downloadRequested,
     required this.onTap,
   });
 
   final GalleryOriginalDownloadState state;
+  final bool downloadRequested;
   final VoidCallback onTap;
 
   bool get _canTap =>
@@ -1042,12 +1107,14 @@ class _VideoDownloadButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              if (state.isDownloading)
+              if ((downloadRequested && state.isDownloading) || state.isSaving)
                 SizedBox(
                   width: 44,
                   height: 44,
                   child: CircularProgressIndicator(
-                    value: state.progress > 0 ? state.progress : null,
+                    value: state.isDownloading && state.progress > 0
+                        ? state.progress
+                        : null,
                     strokeWidth: 2.5,
                     color: const Color(0xFF3D8A5A),
                     backgroundColor: const Color(0x55FFFFFF),
