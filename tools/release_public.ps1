@@ -27,6 +27,7 @@ $script:CurrentStep = '尚未开始'
 $script:Failed = $false
 $script:RepoRoot = $null
 $script:StartedOnPublicMain = $false
+$script:ResumePublic = $false
 
 function Write-Step {
     param([string]$Message)
@@ -65,7 +66,7 @@ function Invoke-Git {
         [switch]$AllowFail
     )
     Write-Info ("git {0}" -f ($GitArgs -join ' '))
-    & git @GitArgs
+    & git -c core.quotePath=false @GitArgs
     $code = $LASTEXITCODE
     if (-not $AllowFail -and $code -ne 0) {
         Stop-Release ("git {0} 退出码 {1}" -f ($GitArgs -join ' '), $code)
@@ -78,7 +79,7 @@ function Get-GitOutput {
         [Parameter(Mandatory = $true)]
         [string[]]$GitArgs
     )
-    $output = & git @GitArgs 2>&1
+    $output = & git -c core.quotePath=false @GitArgs 2>&1
     if ($LASTEXITCODE -ne 0) {
         Stop-Release ("git {0} 失败：{1}" -f ($GitArgs -join ' '), ($output | Out-String).Trim())
     }
@@ -237,10 +238,10 @@ function Show-StopState {
     Write-Host ("当前步骤：{0}" -f $script:CurrentStep)
     if ($script:RepoRoot -and (Test-Path (Join-Path $script:RepoRoot '.git'))) {
         Set-Location $script:RepoRoot
-        $branch = & git branch --show-current 2>$null
+        $branch = & git -c core.quotePath=false branch --show-current 2>$null
         Write-Host ("当前分支：{0}" -f $branch)
         Write-Host "当前 git status："
-        & git status --short --branch
+        & git -c core.quotePath=false status --short --branch
     }
 }
 
@@ -395,11 +396,35 @@ try {
     Write-Ok '私有仓工作区干净，密钥未入库，赞赏资源、docs 和许可证文件都在'
 
     Write-Step '检查最新提交是否刚刚发过版'
-    $releaseBlock = Get-HeadReleaseBlockReason
-    if ($releaseBlock) {
-        Stop-Release $releaseBlock
+    $current = Get-PubspecVersion
+    $resumeTag = 'v{0}' -f $current.Name
+    $localResumeTag = @(Get-GitOutput @('tag', '--list', $resumeTag) | Where-Object { $_ })
+    $publicResumeTag = @(& git ls-remote public ("refs/tags/{0}" -f $resumeTag) 2>$null | Where-Object { $_ })
+    if ($LASTEXITCODE -ne 0) {
+        Stop-Release ("读取公开仓 tag {0} 失败" -f $resumeTag)
     }
-    Write-Ok '最新提交不是发版提交，可以继续'
+    if ($localResumeTag.Count -gt 0 -and $publicResumeTag.Count -eq 0) {
+        $resumeCommit = (Get-GitOutput @('rev-parse', ("{0}^{{commit}}" -f $resumeTag)) | Select-Object -First 1)
+        $resumeSubject = (Get-GitOutput @('log', '-1', '--format=%s', $resumeCommit) | Select-Object -First 1)
+        if (-not (Test-ReleaseCommitSubject -Subject $resumeSubject)) {
+            Stop-Release ("本地 tag {0} 没有指向发版提交，不能续跑公开同步" -f $resumeTag)
+        }
+        $originResumeTag = Get-RemotePeeledTagCommit -Remote 'origin' -Tag $resumeTag
+        if ($originResumeTag -ne $resumeCommit) {
+            Stop-Release ("私有远程 tag {0} 与本地不一致，不能续跑公开同步" -f $resumeTag)
+        }
+        $script:ResumePublic = $true
+        Write-Info ("私有仓 {0} 已经发布，公开仓还没有这个 tag。" -f $resumeTag)
+        Write-Info '这次只续跑公开同步，不再改版本号，也不再打私有 tag。'
+        Write-Ok ("可以续跑 {0} 的公开同步" -f $resumeTag)
+    }
+    else {
+        $releaseBlock = Get-HeadReleaseBlockReason
+        if ($releaseBlock) {
+            Stop-Release $releaseBlock
+        }
+        Write-Ok '最新提交不是发版提交，可以继续'
+    }
 
     Write-Step '按当前版本和已有 tag 计算下一版号'
     $current = Get-PubspecVersion
@@ -412,7 +437,12 @@ try {
         Write-Info '还没有 vX.Y.Z tag'
     }
 
-    if ($Version) {
+    if ($script:ResumePublic) {
+        $nextName = $current.Name
+        $nextBuild = $current.Build
+        Write-Info '续跑公开同步，沿用已经发布的私有版本号'
+    }
+    elseif ($Version) {
         if ($Version -notmatch '^\d+\.\d+\.\d+$') {
             Stop-Release 'Version 必须是 x.y.z，例如 2.0.4'
         }
@@ -433,19 +463,21 @@ try {
     }
 
     $nextTag = "v$nextName"
-    if ($latestTag -and ((Compare-VersionName $nextName ($latestTag.Substring(1))) -le 0) -and $current.Name -ne $nextName) {
-        Stop-Release ("目标版本 {0} 必须高于最新 tag {1}" -f $nextName, $latestTag)
-    }
-    $existingTag = @(Get-GitOutput @('tag', '--list', $nextTag) | Where-Object { $_ })
-    if ($existingTag.Count -gt 0) {
-        Stop-Release ("本地已存在 tag {0}" -f $nextTag)
-    }
-    $publicExistingTag = @(& git ls-remote public ("refs/tags/{0}" -f $nextTag) 2>$null | Where-Object { $_ })
-    if ($LASTEXITCODE -ne 0) {
-        Stop-Release ("读取公开仓 tag {0} 失败" -f $nextTag)
-    }
-    if ($publicExistingTag.Count -gt 0) {
-        Stop-Release ("公开仓已存在 tag {0}" -f $nextTag)
+    if (-not $script:ResumePublic) {
+        if ($latestTag -and ((Compare-VersionName $nextName ($latestTag.Substring(1))) -le 0) -and $current.Name -ne $nextName) {
+            Stop-Release ("目标版本 {0} 必须高于最新 tag {1}" -f $nextName, $latestTag)
+        }
+        $existingTag = @(Get-GitOutput @('tag', '--list', $nextTag) | Where-Object { $_ })
+        if ($existingTag.Count -gt 0) {
+            Stop-Release ("本地已存在 tag {0}" -f $nextTag)
+        }
+        $publicExistingTag = @(& git ls-remote public ("refs/tags/{0}" -f $nextTag) 2>$null | Where-Object { $_ })
+        if ($LASTEXITCODE -ne 0) {
+            Stop-Release ("读取公开仓 tag {0} 失败" -f $nextTag)
+        }
+        if ($publicExistingTag.Count -gt 0) {
+            Stop-Release ("公开仓已存在 tag {0}" -f $nextTag)
+        }
     }
     Write-Info ("计划版本：{0}+{1}" -f $nextName, $nextBuild)
     Write-Info ("计划 tag：{0}" -f $nextTag)
@@ -453,7 +485,12 @@ try {
 
     if (-not $Yes -and -not $DryRun) {
         Write-Host ""
-        Write-Host ("将发布 {0}：改版本号、提交私有仓、打 tag、剥离私人文件、推送公开仓，然后切回 main。" -f $nextTag) -ForegroundColor Yellow
+        if ($script:ResumePublic) {
+            Write-Host ("将续跑 {0} 的公开同步：剥离私人文件、推送公开仓，然后切回 main。" -f $nextTag) -ForegroundColor Yellow
+        }
+        else {
+            Write-Host ("将发布 {0}：改版本号、提交私有仓、打 tag、剥离私人文件、推送公开仓，然后切回 main。" -f $nextTag) -ForegroundColor Yellow
+        }
         $answer = Read-Host '确认继续请输入 YES'
         if ($answer -ne 'YES') {
             Stop-Release '已取消发版'
@@ -462,100 +499,147 @@ try {
 
     if ($DryRun) {
         Write-Host ""
-        Write-Host "[预演完成] 检查通过。正式执行时将发布 $nextTag。" -ForegroundColor Green
+        if ($script:ResumePublic) {
+            Write-Host "[预演完成] 检查通过。正式执行时将续跑 $nextTag 的公开同步。" -ForegroundColor Green
+        }
+        else {
+            Write-Host "[预演完成] 检查通过。正式执行时将发布 $nextTag。" -ForegroundColor Green
+        }
         Write-Host "正式命令示例：powershell -File tools/release_public.ps1 -Yes"
         exit 0
     }
 
-    Write-Step '按次序修改版本号'
     $pubspecPath = Join-Path $script:RepoRoot 'pubspec.yaml'
-    $pubspecText = Read-TextFile $pubspecPath
-    $newPubspec = [regex]::Replace($pubspecText, '(?m)^version:\s*\d+\.\d+\.\d+\+\d+\s*$', ("version: {0}+{1}" -f $nextName, $nextBuild), 1)
-    if ($newPubspec -eq $pubspecText -and ($current.Name -ne $nextName -or $current.Build -ne $nextBuild)) {
-        Stop-Release 'pubspec.yaml 版本号没有改成功'
-    }
-    if ($newPubspec -ne $pubspecText) {
-        Write-TextFile -Path $pubspecPath -Content $newPubspec
+    Write-Step '按次序修改版本号'
+    if ($script:ResumePublic) {
+        Write-Info '续跑公开同步，跳过版本号修改'
+        Write-Ok ("版本号保持为 {0}+{1}" -f $nextName, $nextBuild)
     }
     else {
-        Write-Info ("pubspec.yaml 已经是 {0}+{1}，无需改文件" -f $nextName, $nextBuild)
+        $pubspecText = Read-TextFile $pubspecPath
+        $newPubspec = [regex]::Replace($pubspecText, '(?m)^version:\s*\d+\.\d+\.\d+\+\d+\s*$', ("version: {0}+{1}" -f $nextName, $nextBuild), 1)
+        if ($newPubspec -eq $pubspecText -and ($current.Name -ne $nextName -or $current.Build -ne $nextBuild)) {
+            Stop-Release 'pubspec.yaml 版本号没有改成功'
+        }
+        if ($newPubspec -ne $pubspecText) {
+            Write-TextFile -Path $pubspecPath -Content $newPubspec
+        }
+        else {
+            Write-Info ("pubspec.yaml 已经是 {0}+{1}，无需改文件" -f $nextName, $nextBuild)
+        }
+        $after = Get-PubspecVersion
+        if ($after.Name -ne $nextName -or $after.Build -ne $nextBuild) {
+            Stop-Release '写入后的 pubspec 版本与计划不一致'
+        }
+        Write-Ok ("版本号已确认为 {0}+{1}" -f $nextName, $nextBuild)
     }
-    $after = Get-PubspecVersion
-    if ($after.Name -ne $nextName -or $after.Build -ne $nextBuild) {
-        Stop-Release '写入后的 pubspec 版本与计划不一致'
-    }
-    Write-Ok ("版本号已确认为 {0}+{1}" -f $nextName, $nextBuild)
 
     Write-Step '清理私有仓里已跟踪的无关构建文件和误加截图'
-    $junk = @(Get-PrivateJunkPaths)
-    if ($junk.Count -eq 0) {
-        Write-Info '没有需要从私有仓拿掉的无关文件'
+    if ($script:ResumePublic) {
+        Write-Info '续跑公开同步，跳过私有仓清理'
+        Write-Ok '私有仓保持已发布状态'
     }
     else {
-        $junk | ForEach-Object { Write-Info ("移除 {0}" -f $_) }
-        Invoke-Git (@('rm', '-f', '--') + $junk) | Out-Null
-        $leftJunkNow = @(Get-PrivateJunkPaths)
-        if ($leftJunkNow.Count -gt 0) {
-            $leftJunkNow | ForEach-Object { Write-Info $_ }
-            Stop-Release '清理后私有仓仍跟踪着无关文件'
+        $junk = @(Get-PrivateJunkPaths)
+        if ($junk.Count -eq 0) {
+            Write-Info '没有需要从私有仓拿掉的无关文件'
         }
+        else {
+            $junk | ForEach-Object { Write-Info ("移除 {0}" -f $_) }
+            Invoke-Git (@('rm', '-f', '--') + $junk) | Out-Null
+            $leftJunkNow = @(Get-PrivateJunkPaths)
+            if ($leftJunkNow.Count -gt 0) {
+                $leftJunkNow | ForEach-Object { Write-Info $_ }
+                Stop-Release '清理后私有仓仍跟踪着无关文件'
+            }
+        }
+        Write-Ok '私有仓无关文件已处理，赞赏资源和 docs 仍保留'
     }
-    Write-Ok '私有仓无关文件已处理，赞赏资源和 docs 仍保留'
 
     Write-Step '提交私有仓发版改动'
-    Invoke-Git @('add', '--', 'pubspec.yaml') | Out-Null
-    $staged = @(Get-GitOutput @('diff', '--cached', '--name-only') | Where-Object { $_ })
-    if ($staged.Count -eq 0) {
-        Write-Info '功能改动已经在此前提交里，版本号也已是本版计划值。'
-        Write-Info '这里只补一个发版标记提交，不会把已提交功能再提交一遍。'
-        Invoke-Git @('commit', '--allow-empty', '-m', ("release: {0}" -f $nextTag)) | Out-Null
+    if ($script:ResumePublic) {
+        Write-Info '续跑公开同步，跳过私有仓发版提交'
+        Write-Ok '私有仓发版提交已经存在'
     }
     else {
-        $staged | ForEach-Object { Write-Info $_ }
-        Invoke-Git @('commit', '-m', ("release: {0}" -f $nextTag)) | Out-Null
+        Invoke-Git @('add', '--', 'pubspec.yaml') | Out-Null
+        $staged = @(Get-GitOutput @('diff', '--cached', '--name-only') | Where-Object { $_ })
+        if ($staged.Count -eq 0) {
+            Write-Info '功能改动已经在此前提交里，版本号也已是本版计划值。'
+            Write-Info '这里只补一个发版标记提交，不会把已提交功能再提交一遍。'
+            Invoke-Git @('commit', '--allow-empty', '-m', ("release: {0}" -f $nextTag)) | Out-Null
+        }
+        else {
+            $staged | ForEach-Object { Write-Info $_ }
+            Invoke-Git @('commit', '-m', ("release: {0}" -f $nextTag)) | Out-Null
+        }
+        Assert-HeadSubject -Expected ("release: {0}" -f $nextTag)
+        Write-Ok '私有仓发版提交完成'
     }
-    Assert-HeadSubject -Expected ("release: {0}" -f $nextTag)
-    Write-Ok '私有仓发版提交完成'
 
     Write-Step '再次检查私有仓是否纯净'
-    $dirtyAfterCommit = @(Get-PorcelainStatus)
-    if ($dirtyAfterCommit.Count -gt 0) {
-        $dirtyAfterCommit | ForEach-Object { Write-Info $_ }
-        Stop-Release '提交后私有仓仍不干净'
+    if ($script:ResumePublic) {
+        Write-Info '续跑公开同步，跳过提交后复查'
+        Write-Ok '私有仓此前已经检查过'
     }
-    $leftJunk = @(Get-PrivateJunkPaths)
-    if ($leftJunk.Count -gt 0) {
-        $leftJunk | ForEach-Object { Write-Info $_ }
-        Stop-Release '私有仓仍跟踪着无关文件'
+    else {
+        $dirtyAfterCommit = @(Get-PorcelainStatus)
+        if ($dirtyAfterCommit.Count -gt 0) {
+            $dirtyAfterCommit | ForEach-Object { Write-Info $_ }
+            Stop-Release '提交后私有仓仍不干净'
+        }
+        $leftJunk = @(Get-PrivateJunkPaths)
+        if ($leftJunk.Count -gt 0) {
+            $leftJunk | ForEach-Object { Write-Info $_ }
+            Stop-Release '私有仓仍跟踪着无关文件'
+        }
+        if (-not (Test-Path (Join-Path $script:RepoRoot 'assets/tip/wechat_reward_qr.jpg'))) {
+            Stop-Release '提交后赞赏图丢失'
+        }
+        if (-not (Test-Path (Join-Path $script:RepoRoot 'docs'))) {
+            Stop-Release '提交后 docs/ 丢失'
+        }
+        Write-Ok '私有仓提交后工作区干净'
     }
-    if (-not (Test-Path (Join-Path $script:RepoRoot 'assets/tip/wechat_reward_qr.jpg'))) {
-        Stop-Release '提交后赞赏图丢失'
-    }
-    if (-not (Test-Path (Join-Path $script:RepoRoot 'docs'))) {
-        Stop-Release '提交后 docs/ 丢失'
-    }
-    Write-Ok '私有仓提交后工作区干净'
 
     Write-Step '推送私有仓 main'
-    Invoke-Git @('push', 'origin', 'main') | Out-Null
-    Assert-RemoteMatchesHead -Remote 'origin' -Ref 'refs/heads/main'
-    Write-Ok '已推送 origin main'
+    if ($script:ResumePublic) {
+        Write-Info '续跑公开同步，不再重复推送已经发布的私有 main'
+        Write-Ok '私有仓 main 保持原样'
+    }
+    else {
+        Invoke-Git @('push', 'origin', 'main') | Out-Null
+        Assert-RemoteMatchesHead -Remote 'origin' -Ref 'refs/heads/main'
+        Write-Ok '已推送 origin main'
+    }
 
     Write-Step '给本版打 annotated tag'
-    Invoke-Git @('tag', '-a', $nextTag, '-m', $nextTag) | Out-Null
-    $tagged = @(Get-GitOutput @('tag', '--list', $nextTag) | Where-Object { $_ })
-    if ($tagged.Count -eq 0) {
-        Stop-Release ("本地没有生成 tag {0}" -f $nextTag)
+    if ($script:ResumePublic) {
+        Write-Info ("续跑公开同步，沿用已有 tag {0}" -f $nextTag)
+        Write-Ok ("本地已有 tag {0}" -f $nextTag)
     }
-    $tagCommit = (Get-GitOutput @('rev-parse', ("{0}^{{commit}}" -f $nextTag)) | Select-Object -First 1)
-    $headCommit = (Get-GitOutput @('rev-parse', 'HEAD') | Select-Object -First 1)
-    Assert-Equal -Actual "$tagCommit" -Expected "$headCommit" -Message ("tag {0} 没有指向当前提交" -f $nextTag)
-    Write-Ok ("已创建 tag {0}" -f $nextTag)
+    else {
+        Invoke-Git @('tag', '-a', $nextTag, '-m', $nextTag) | Out-Null
+        $tagged = @(Get-GitOutput @('tag', '--list', $nextTag) | Where-Object { $_ })
+        if ($tagged.Count -eq 0) {
+            Stop-Release ("本地没有生成 tag {0}" -f $nextTag)
+        }
+        $tagCommit = (Get-GitOutput @('rev-parse', ("{0}^{{commit}}" -f $nextTag)) | Select-Object -First 1)
+        $headCommit = (Get-GitOutput @('rev-parse', 'HEAD') | Select-Object -First 1)
+        Assert-Equal -Actual "$tagCommit" -Expected "$headCommit" -Message ("tag {0} 没有指向当前提交" -f $nextTag)
+        Write-Ok ("已创建 tag {0}" -f $nextTag)
+    }
 
     Write-Step '把 tag 推到私有远程'
-    Invoke-Git @('push', 'origin', $nextTag) | Out-Null
-    Assert-RemoteMatchesHead -Remote 'origin' -Ref ("refs/tags/{0}" -f $nextTag)
-    Write-Ok ("已推送 origin {0}" -f $nextTag)
+    if ($script:ResumePublic) {
+        Write-Info '续跑公开同步，私有 tag 已经在 origin 上'
+        Write-Ok ("origin 已有 {0}" -f $nextTag)
+    }
+    else {
+        Invoke-Git @('push', 'origin', $nextTag) | Out-Null
+        Assert-RemoteMatchesHead -Remote 'origin' -Ref ("refs/tags/{0}" -f $nextTag)
+        Write-Ok ("已推送 origin {0}" -f $nextTag)
+    }
 
     Write-Step '切换到公开仓临时分支 public-main'
     $script:StartedOnPublicMain = $true
@@ -631,7 +715,7 @@ class SettingsExtraDetail extends StatelessWidget {
 
     $publicJunk = @(Get-PrivateJunkPaths)
     $extraTracked = @()
-    foreach ($path in @('公开仓发版操作指南.md', 'tools/release_public.ps1', 'docs', '.cursor')) {
+    foreach ($path in @('公开仓发版操作指南.md', 'tools/release_public.ps1')) {
         $extraTracked += @(Get-GitOutput @('ls-files', '--', $path))
     }
     $toRemove = @($publicJunk + $extraTracked | Where-Object { $_ } | Select-Object -Unique)
@@ -640,12 +724,28 @@ class SettingsExtraDetail extends StatelessWidget {
         Invoke-Git (@('rm', '-rf', '--cached', '--ignore-unmatch', '--') + $toRemove) | Out-Null
         foreach ($path in $toRemove) {
             $full = Join-Path $script:RepoRoot $path
-            if (Test-Path $full) {
-                Remove-Item -Recurse -Force $full
+            if (Test-Path -LiteralPath $full) {
+                Remove-Item -LiteralPath $full -Recurse -Force
             }
-            if (Test-Path $full) {
+            if (Test-Path -LiteralPath $full) {
                 Stop-Release ("公开树文件删除后仍在：{0}" -f $path)
             }
+        }
+    }
+    foreach ($dir in @('docs', '.cursor', 'assets/tip')) {
+        if (Test-TrackedPath $dir) {
+            Write-Info ("公开树移除 {0}" -f $dir)
+            Invoke-Git @('rm', '-rf', '--cached', '--ignore-unmatch', '--', $dir) | Out-Null
+        }
+        $fullDir = Join-Path $script:RepoRoot $dir
+        if (Test-Path -LiteralPath $fullDir) {
+            Remove-Item -LiteralPath $fullDir -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $fullDir) {
+            Stop-Release ("公开树目录删除后仍在：{0}" -f $dir)
+        }
+        if (Test-TrackedPath $dir) {
+            Stop-Release ("剥离后公开树仍跟踪着 {0}" -f $dir)
         }
     }
     if (Test-Path (Join-Path $script:RepoRoot 'assets/tip')) {
@@ -743,7 +843,9 @@ class SettingsExtraDetail extends StatelessWidget {
     Write-Step '切回私有 main'
     Invoke-Git @('checkout', 'main') | Out-Null
     Assert-Branch -Expected 'main'
-    Assert-HeadSubject -Expected ("release: {0}" -f $nextTag)
+    if (-not $script:ResumePublic) {
+        Assert-HeadSubject -Expected ("release: {0}" -f $nextTag)
+    }
     if (-not (Test-Path (Join-Path $script:RepoRoot 'assets/tip/wechat_reward_qr.jpg'))) {
         Stop-Release '切回 main 后赞赏图没有恢复'
     }
@@ -773,6 +875,28 @@ class SettingsExtraDetail extends StatelessWidget {
 catch {
     if (-not $script:Failed) {
         Write-Fail $_.Exception.Message
+    }
+    if ($script:StartedOnPublicMain -and $script:RepoRoot) {
+        try {
+            Set-Location $script:RepoRoot
+            Write-Host "公开同步没有完成，正在回到私有 main，并丢弃未完成的 public-main 工作区。" -ForegroundColor Yellow
+            & git checkout -f main
+            if ($LASTEXITCODE -ne 0) {
+                throw "切回 main 失败，退出码 $LASTEXITCODE"
+            }
+            $leftPublicMain = @(& git branch --list public-main | Where-Object { $_ })
+            if ($leftPublicMain.Count -gt 0) {
+                & git branch -D public-main
+                if ($LASTEXITCODE -ne 0) {
+                    throw "删除 public-main 失败，退出码 $LASTEXITCODE"
+                }
+            }
+            Write-Host "已回到私有 main。未完成的公开树没有提交，也没有推送。" -ForegroundColor Yellow
+        }
+        catch {
+            Write-Host ("自动回到 main 失败：{0}" -f $_.Exception.Message) -ForegroundColor Red
+            Write-Host "请先不要在 public-main 上提交或推送。" -ForegroundColor Yellow
+        }
     }
     Show-StopState
     exit 1
