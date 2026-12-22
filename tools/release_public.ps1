@@ -474,12 +474,17 @@ try {
     if ($newPubspec -eq $pubspecText -and ($current.Name -ne $nextName -or $current.Build -ne $nextBuild)) {
         Stop-Release 'pubspec.yaml 版本号没有改成功'
     }
-    Write-TextFile -Path $pubspecPath -Content $newPubspec
+    if ($newPubspec -ne $pubspecText) {
+        Write-TextFile -Path $pubspecPath -Content $newPubspec
+    }
+    else {
+        Write-Info ("pubspec.yaml 已经是 {0}+{1}，无需改文件" -f $nextName, $nextBuild)
+    }
     $after = Get-PubspecVersion
     if ($after.Name -ne $nextName -or $after.Build -ne $nextBuild) {
         Stop-Release '写入后的 pubspec 版本与计划不一致'
     }
-    Write-Ok ("已把 pubspec.yaml 改为 {0}+{1}" -f $nextName, $nextBuild)
+    Write-Ok ("版本号已确认为 {0}+{1}" -f $nextName, $nextBuild)
 
     Write-Step '清理私有仓里已跟踪的无关构建文件和误加截图'
     $junk = @(Get-PrivateJunkPaths)
@@ -501,10 +506,14 @@ try {
     Invoke-Git @('add', '--', 'pubspec.yaml') | Out-Null
     $staged = @(Get-GitOutput @('diff', '--cached', '--name-only') | Where-Object { $_ })
     if ($staged.Count -eq 0) {
-        Stop-Release '私有仓没有可提交的发版改动，结果不符合预期'
+        Write-Info '功能改动已经在此前提交里，版本号也已是本版计划值。'
+        Write-Info '这里只补一个发版标记提交，不会把已提交功能再提交一遍。'
+        Invoke-Git @('commit', '--allow-empty', '-m', ("release: {0}" -f $nextTag)) | Out-Null
     }
-    $staged | ForEach-Object { Write-Info $_ }
-    Invoke-Git @('commit', '-m', ("release: {0}" -f $nextTag)) | Out-Null
+    else {
+        $staged | ForEach-Object { Write-Info $_ }
+        Invoke-Git @('commit', '-m', ("release: {0}" -f $nextTag)) | Out-Null
+    }
     Assert-HeadSubject -Expected ("release: {0}" -f $nextTag)
     Write-Ok '私有仓发版提交完成'
 
