@@ -59,6 +59,60 @@ function Stop-Release {
     throw $Message
 }
 
+function Invoke-GitNative {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$GitArgs,
+        [switch]$Capture
+    )
+    # Windows PowerShell 5.1 会把 git 的 stderr 当成终止错误。
+    # 这里先接住输出和退出码，再由调用方决定是否停止。
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $stderrPath = [System.IO.Path]::GetTempFileName()
+    try {
+        $allArgs = @('-c', 'core.quotePath=false') + $GitArgs
+        if ($Capture) {
+            $stdout = & git @allArgs 2>$stderrPath
+        }
+        else {
+            & git @allArgs
+            $stdout = @()
+        }
+        $code = $LASTEXITCODE
+        $stderr = ''
+        if ($Capture -and (Test-Path -LiteralPath $stderrPath)) {
+            $rawErr = [System.IO.File]::ReadAllText($stderrPath)
+            $gitLines = @($rawErr -split '\r?\n' | Where-Object {
+                    $_ -match '(fatal|error|warning):' -and $_ -notmatch 'CategoryInfo|FullyQualifiedErrorId'
+                } | ForEach-Object {
+                    if ($_ -match '((?:fatal|error|warning):.*)$') { $Matches[1] } else { $_ }
+                })
+            if ($gitLines.Count -gt 0) {
+                $stderr = ($gitLines -join "`n")
+            }
+            else {
+                $stderr = $rawErr
+            }
+        }
+        $lines = @()
+        foreach ($item in @($stdout)) {
+            if ($null -ne $item) { $lines += "$item" }
+        }
+        return [pscustomobject]@{
+            Code   = $code
+            Output = $lines
+            Error  = $stderr.Trim()
+        }
+    }
+    finally {
+        $ErrorActionPreference = $prev
+        if (Test-Path -LiteralPath $stderrPath) {
+            Remove-Item -LiteralPath $stderrPath -Force
+        }
+    }
+}
+
 function Invoke-Git {
     param(
         [Parameter(Mandatory = $true)]
@@ -66,24 +120,26 @@ function Invoke-Git {
         [switch]$AllowFail
     )
     Write-Info ("git {0}" -f ($GitArgs -join ' '))
-    & git -c core.quotePath=false @GitArgs
-    $code = $LASTEXITCODE
-    if (-not $AllowFail -and $code -ne 0) {
-        Stop-Release ("git {0} 退出码 {1}" -f ($GitArgs -join ' '), $code)
+    $result = Invoke-GitNative -GitArgs $GitArgs
+    if (-not $AllowFail -and $result.Code -ne 0) {
+        $detail = if ($result.Error) { $result.Error } else { "退出码 $($result.Code)" }
+        Stop-Release ("git {0} 失败：{1}" -f ($GitArgs -join ' '), $detail)
     }
-    return $code
+    return $result.Code
 }
 
 function Get-GitOutput {
     param(
         [Parameter(Mandatory = $true)]
-        [string[]]$GitArgs
+        [string[]]$GitArgs,
+        [switch]$AllowFail
     )
-    $output = & git -c core.quotePath=false @GitArgs 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Stop-Release ("git {0} 失败：{1}" -f ($GitArgs -join ' '), ($output | Out-String).Trim())
+    $result = Invoke-GitNative -GitArgs $GitArgs -Capture
+    if (-not $AllowFail -and $result.Code -ne 0) {
+        $detail = if ($result.Error) { $result.Error } else { ($result.Output | Out-String).Trim() }
+        Stop-Release ("git {0} 失败：{1}" -f ($GitArgs -join ' '), $detail)
     }
-    return @($output | ForEach-Object { "$_" })
+    return @($result.Output)
 }
 
 function Write-Utf8NoBom {
@@ -238,10 +294,11 @@ function Show-StopState {
     Write-Host ("当前步骤：{0}" -f $script:CurrentStep)
     if ($script:RepoRoot -and (Test-Path (Join-Path $script:RepoRoot '.git'))) {
         Set-Location $script:RepoRoot
-        $branch = & git -c core.quotePath=false branch --show-current 2>$null
-        Write-Host ("当前分支：{0}" -f $branch)
+        $branchResult = Invoke-GitNative -GitArgs @('branch', '--show-current') -Capture
+        Write-Host ("当前分支：{0}" -f (($branchResult.Output | Select-Object -First 1)))
         Write-Host "当前 git status："
-        & git -c core.quotePath=false status --short --branch
+        $statusResult = Invoke-GitNative -GitArgs @('status', '--short', '--branch') -Capture
+        $statusResult.Output | ForEach-Object { Write-Host $_ }
     }
 }
 
@@ -266,8 +323,7 @@ function Get-HeadReleaseBlockReason {
 
     $current = Get-PubspecVersion
     $currentTag = 'v{0}' -f $current.Name
-    & git show-ref --verify --quiet ("refs/tags/{0}" -f $currentTag)
-    $tagCheck = $LASTEXITCODE
+    $tagCheck = (Invoke-GitNative -GitArgs @('show-ref', '--verify', '--quiet', ("refs/tags/{0}" -f $currentTag))).Code
     if ($tagCheck -eq 0) {
         $tagCommit = (Get-GitOutput @('rev-parse', ("{0}^{{commit}}" -f $currentTag)) | Select-Object -First 1)
         if ($tagCommit -eq $head) {
@@ -399,10 +455,12 @@ try {
     $current = Get-PubspecVersion
     $resumeTag = 'v{0}' -f $current.Name
     $localResumeTag = @(Get-GitOutput @('tag', '--list', $resumeTag) | Where-Object { $_ })
-    $publicResumeTag = @(& git ls-remote public ("refs/tags/{0}" -f $resumeTag) 2>$null | Where-Object { $_ })
-    if ($LASTEXITCODE -ne 0) {
-        Stop-Release ("读取公开仓 tag {0} 失败" -f $resumeTag)
+    $publicResumeResult = Invoke-GitNative -GitArgs @('ls-remote', 'public', ("refs/tags/{0}" -f $resumeTag)) -Capture
+    if ($publicResumeResult.Code -ne 0) {
+        $detail = if ($publicResumeResult.Error) { $publicResumeResult.Error } else { "退出码 $($publicResumeResult.Code)" }
+        Stop-Release ("读取公开仓 tag {0} 失败：{1}" -f $resumeTag, $detail)
     }
+    $publicResumeTag = @($publicResumeResult.Output | Where-Object { $_ })
     if ($localResumeTag.Count -gt 0 -and $publicResumeTag.Count -eq 0) {
         $resumeCommit = (Get-GitOutput @('rev-parse', ("{0}^{{commit}}" -f $resumeTag)) | Select-Object -First 1)
         $resumeSubject = (Get-GitOutput @('log', '-1', '--format=%s', $resumeCommit) | Select-Object -First 1)
@@ -471,10 +529,12 @@ try {
         if ($existingTag.Count -gt 0) {
             Stop-Release ("本地已存在 tag {0}" -f $nextTag)
         }
-        $publicExistingTag = @(& git ls-remote public ("refs/tags/{0}" -f $nextTag) 2>$null | Where-Object { $_ })
-        if ($LASTEXITCODE -ne 0) {
-            Stop-Release ("读取公开仓 tag {0} 失败" -f $nextTag)
+        $publicExistingResult = Invoke-GitNative -GitArgs @('ls-remote', 'public', ("refs/tags/{0}" -f $nextTag)) -Capture
+        if ($publicExistingResult.Code -ne 0) {
+            $detail = if ($publicExistingResult.Error) { $publicExistingResult.Error } else { "退出码 $($publicExistingResult.Code)" }
+            Stop-Release ("读取公开仓 tag {0} 失败：{1}" -f $nextTag, $detail)
         }
+        $publicExistingTag = @($publicExistingResult.Output | Where-Object { $_ })
         if ($publicExistingTag.Count -gt 0) {
             Stop-Release ("公开仓已存在 tag {0}" -f $nextTag)
         }
@@ -880,15 +940,15 @@ catch {
         try {
             Set-Location $script:RepoRoot
             Write-Host "公开同步没有完成，正在回到私有 main，并丢弃未完成的 public-main 工作区。" -ForegroundColor Yellow
-            & git checkout -f main
-            if ($LASTEXITCODE -ne 0) {
-                throw "切回 main 失败，退出码 $LASTEXITCODE"
+            $checkoutResult = Invoke-GitNative -GitArgs @('checkout', '-f', 'main')
+            if ($checkoutResult.Code -ne 0) {
+                throw "切回 main 失败，退出码 $($checkoutResult.Code)"
             }
-            $leftPublicMain = @(& git branch --list public-main | Where-Object { $_ })
+            $leftPublicMain = @(Get-GitOutput @('branch', '--list', 'public-main') -AllowFail | Where-Object { $_ })
             if ($leftPublicMain.Count -gt 0) {
-                & git branch -D public-main
-                if ($LASTEXITCODE -ne 0) {
-                    throw "删除 public-main 失败，退出码 $LASTEXITCODE"
+                $deleteResult = Invoke-GitNative -GitArgs @('branch', '-D', 'public-main')
+                if ($deleteResult.Code -ne 0) {
+                    throw "删除 public-main 失败，退出码 $($deleteResult.Code)"
                 }
             }
             Write-Host "已回到私有 main。未完成的公开树没有提交，也没有推送。" -ForegroundColor Yellow
